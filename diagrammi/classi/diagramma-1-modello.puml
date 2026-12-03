@@ -1,0 +1,148 @@
+@startuml diagramma-1-modello
+' Diagramma delle classi 1: package modello
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #333333
+skinparam packageBackgroundColor #FFFFFF
+skinparam packageBorderColor #888888
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #888888
+skinparam arrowColor #333333
+hide circle
+
+title Diagramma 1 – Package modello
+
+package "modello" {
+
+class Prenotazione {
+  -denominazione : String {readOnly}
+  -idSerie : String {readOnly}
+  -fineSerie : LocalDate {readOnly}
+  --
+  +Prenotazione(aula : Aula, docente : Docente, tipo : TipoAttivita,\n    denominazione : String, fascia : FasciaOraria)
+  +Prenotazione(aula : Aula, docente : Docente, tipo : TipoAttivita,\n    denominazione : String, fascia : FasciaOraria,\n    idSerie : String, fineSerie : LocalDate)
+  +getAula() : Aula
+  +getDocente() : Docente
+  +getTipo() : TipoAttivita
+  +getDenominazione() : String
+  +getFascia() : FasciaOraria
+  +getIdSerie() : String
+  +getFineSerie() : LocalDate
+  +getDatiDocente() : Docente
+  +congelaDatiDocente() : void
+  +ripristinaDatiDocenteStorici(datiStorici : Docente) : void
+  +isRicorrente() : boolean
+  +appartieneAllaSerie(idSerie : String) : boolean
+  +isFutura(adesso : LocalDateTime) : boolean
+  +isConclusa(adesso : LocalDateTime) : boolean
+  +confliggeCon(altra : Prenotazione) : boolean
+  +toString() : String
+}
+
+class Aula {
+  -codice : String {readOnly}
+  -nome : String
+  -edificio : String
+  -piano : int
+  -capienza : int
+  --
+  +Aula(codice : String, nome : String, edificio : String,\n    piano : int, capienza : int)
+  +getCodice() : String
+  +getNome() : String
+  +getEdificio() : String
+  +getPiano() : int
+  +getCapienza() : int
+  +modifica(nome : String, edificio : String,\n    piano : int, capienza : int) : void
+  +haCodice(codice : String) : boolean
+  +nomeContiene(testo : String) : boolean
+  +toString() : String
+}
+
+class Docente {
+  +{static} ORDINE_ALFABETICO : Comparator<Docente> {readOnly}
+  -email : String
+  -nome : String
+  -cognome : String
+  --
+  +Docente(email : String, nome : String, cognome : String)
+  +getEmail() : String
+  +getNome() : String
+  +getCognome() : String
+  +modifica(email : String, nome : String, cognome : String) : void
+  +copia() : Docente
+  +haEmail(email : String) : boolean
+  +cognomeContiene(testo : String) : boolean
+  +{static} isEmailValida(email : String) : boolean
+  +toString() : String
+}
+
+class FasciaOraria {
+  -data : LocalDate {readOnly}
+  -inizio : LocalTime {readOnly}
+  -fine : LocalTime {readOnly}
+  --
+  +FasciaOraria(data : LocalDate, inizio : LocalTime, fine : LocalTime)
+  +getData() : LocalDate
+  +getInizio() : LocalTime
+  +getFine() : LocalTime
+  +getInizioCompleto() : LocalDateTime
+  +getFineCompleta() : LocalDateTime
+  +siSovrapponeA(altra : FasciaOraria) : boolean
+  +contiene(istante : LocalDateTime) : boolean
+  +spostaDiSettimane(settimane : int) : FasciaOraria
+  +compareTo(altra : FasciaOraria) : int
+  +equals(o : Object) : boolean
+  +hashCode() : int
+  +toString() : String
+}
+
+enum TipoAttivita <<enumeration>> {
+  LEZIONE("Lezione")
+  ESAME("Esame")
+  SEMINARIO("Seminario")
+  ALTRO("Altro")
+  --
+  -etichetta : String {readOnly}
+  --
+  +getEtichetta() : String
+  +toString() : String
+}
+
+class DatiNonValidiException <<exception>> {
+  -campo : String {readOnly}
+  --
+  +DatiNonValidiException(campo : String, messaggio : String)
+  +getCampo() : String
+}
+
+}
+
+class "java.lang.RuntimeException" as RuntimeException #F5F5F5
+hide RuntimeException members
+interface "java.lang.Comparable<FasciaOraria>" as Comparable <<interface>> #F5F5F5
+hide Comparable members
+
+' associazioni: la prenotazione conosce aula, docente, fascia e tipo
+Prenotazione "*" -up-> "1\n-aula" Aula
+Prenotazione "*" -up-> "1\n-docente\n{responsabile}" Docente
+Prenotazione "1" *-up-> "0..1\n-datiDocenteStorici\n{copia storica}" Docente
+Prenotazione "1" *-down-> "1\n-fascia" FasciaOraria
+Prenotazione "*" -down-> "1\n-tipo" TipoAttivita
+
+' FasciaOraria implementa Comparable<FasciaOraria>
+FasciaOraria .left.|> Comparable
+DatiNonValidiException -left-|> RuntimeException
+
+' i costruttori e i metodi modifica lanciano l'eccezione
+Prenotazione .left.> DatiNonValidiException : <<throws>>
+Aula .down.> DatiNonValidiException : <<throws>>
+FasciaOraria .up.> DatiNonValidiException : <<throws>>
+Docente "«throws»   " .down.> DatiNonValidiException
+
+Aula -[hidden]right- Docente
+@enduml

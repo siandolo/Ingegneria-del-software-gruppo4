@@ -89,3 +89,40 @@ All'avvio `App`:
 Alla chiusura della finestra, se un salvataggio precedente è fallito (`Segreteria.haModificheNonSalvate()`), `App` prova di nuovo con `Segreteria.salva()`; se anche questo fallisce chiede con `Dialoghi.chiediConferma` se chiudere comunque, perdendo le ultime modifiche, e in caso contrario annulla la chiusura.
 
 Il dettaglio è nel diagramma di sequenza 6 (sezione 4.6).
+
+## 3. Diagrammi delle classi
+
+### 3.1 Modello
+
+![Diagramma delle classi 1 – Modello](../../diagrammi/classi/diagramma-1-modello.png)
+
+*Diagramma delle classi 1 · package `modello`*
+
+| Classe | Tipo | Responsabilità |
+|---|---|---|
+| `TipoAttivita` | enumerazione | Elenca i tipi di attività ammessi, `LEZIONE`, `ESAME`, `SEMINARIO`, `ALTRO` (ED5, A11), ciascuno con l'etichetta mostrata nell'interfaccia (`getEtichetta()`, `toString()`) |
+| `DatiNonValidiException` | eccezione non controllata | Segnala che un dato viola un vincolo; porta il nome del campo come appare nell'interfaccia (`getCampo()`) e il vincolo da rispettare (`getMessage()`), cioè le due informazioni richieste da IU3 |
+| `Aula` | entità | Rappresenta un'aula (ED1) e garantisce le proprie invarianti: codice, nome, edificio non vuoti, capienza maggiore di zero (A12), codice immutabile (A7). Offre i confronti usati dalle ricerche: `haCodice` (che ignora anche gli spazi iniziali e finali) e `nomeContiene`, senza distinguere maiuscole e minuscole (A3) |
+| `Docente` | entità | Rappresenta un docente (ED2) e garantisce nome e cognome non vuoti ed e-mail valida secondo A13 (`isEmailValida`). Offre `copia()` per i dati storici (A7), i confronti `haEmail` e `cognomeContiene` (A3) e l'ordinamento `ORDINE_ALFABETICO` per cognome e nome (FI2.8) |
+| `FasciaOraria` | valore immutabile | Rappresenta data, ora di inizio e ora di fine di una prenotazione (A4); garantisce che la fine segua l'inizio e incapsula le operazioni sul tempo: sovrapposizione con fine esclusa (`siSovrapponeA`), appartenenza di un istante (`contiene`), spostamento di N settimane per le serie (`spostaDiSettimane`), ordinamento cronologico (`compareTo`) |
+| `Prenotazione` | entità | Collega un'aula, un docente responsabile, un tipo, una denominazione e una fascia (ED3) e, per le occorrenze di una serie, l'identificativo della serie e la data di termine (ED4). Risponde alle domande su sé stessa: se è futura o conclusa rispetto a un istante, se appartiene a una serie, se è in conflitto con un'altra prenotazione (`confliggeCon`). Conserva i dati storici del docente (`congelaDatiDocente`, `getDatiDocente`) |
+
+**Commento delle scelte.**
+
+*Validazione nelle entità.* Ogni costruttore e ogni metodo di modifica verifica tutti i dati prima di cambiare lo stato e, se un dato non è valido, lancia `DatiNonValidiException` senza modificare nulla. Le invarianti delle singole entità valgono quindi per qualunque oggetto esistente, comunque sia stato creato: dal modulo dell'interfaccia o dalla lettura del file CSV. Le regole di FI1.3, FI2.3 e FI3.4 sono scritte una sola volta, nelle entità. Per questo i servizi, negli inserimenti e nella modifica di un docente, creano prima l'entità (che valida i dati e toglie gli spazi) e solo dopo controllano l'unicità di codice o e-mail sul valore ripulito.
+
+*Eccezione non controllata.* `DatiNonValidiException` estende `RuntimeException` perché un dato non valido è un errore del dato in ingresso, non una condizione dell'ambiente da cui il chiamante deve necessariamente riprendersi; renderla controllata avrebbe costretto a dichiararla anche nei metodi che costruiscono entità da dati già verificati. Tutti i metodi che possono lanciarla la documentano con `@throws`, e i controller la catturano esplicitamente per mostrarla.
+
+*`FasciaOraria` come oggetto valore.* La regola della sovrapposizione con fine esclusa (A4) serve in due punti: nella ricerca delle aule disponibili (FI3.1) e nel controllo dei conflitti (FI3.7, FI3.8). Concentrandola in `siSovrapponeA` la regola ha un solo punto di definizione: andrà implementata e testata una volta sola. La classe è immutabile e ridefinisce `equals`/`hashCode` per valore, perché due fasce con gli stessi dati sono la stessa fascia; `spostaDiSettimane` restituisce un nuovo oggetto invece di modificare quello esistente.
+
+*`Prenotazione` senza metodi di modifica.* Per A6 una prenotazione non si modifica: aula, docente, tipo, denominazione, fascia e dati della serie sono `final`. L'unico campo che cambia è `datiDocenteStorici`, che non modifica la prenotazione ma ne fissa la storia.
+
+*Riferimenti invece di copie.* `Prenotazione` tiene un riferimento allo stesso oggetto `Aula` presente nell'elenco delle aule. Quando i dati dell'aula cambiano con `Aula.modifica`, tutte le prenotazioni mostrano subito i dati nuovi: FI1.12 è realizzato dalla struttura delle associazioni, senza codice di aggiornamento.
+
+*Dati storici del docente (A7, FI2.11).* Per il docente la regola è diversa: le modifiche valgono solo per le prenotazioni future. `Prenotazione` ha due associazioni verso `Docente`: `docente` (molteplicità 1), il docente responsabile presente in elenco, usato per i filtri e per i controlli di sovrapposizione; `datiDocenteStorici` (molteplicità 0..1), una copia scollegata dall'elenco che appartiene solo a quella prenotazione, per questo disegnata come composizione con molteplicità 1 dal lato di `Prenotazione`. Prima di modificare un docente, la `Segreteria` chiama `congelaDatiDocente()` sulle sue prenotazioni non future, che salvano una copia dei dati attuali se non ne hanno già una. `getDatiDocente()` restituisce la copia se esiste, altrimenti i dati attuali. Il congelamento avviene solo quando serve, cioè alla prima modifica successiva all'inizio della prenotazione: in quel momento i dati attuali sono ancora quelli che il docente aveva quando la prenotazione si è svolta, quindi la copia è corretta senza conservare la storia di tutte le modifiche.
+
+*Identità per riferimento.* `Aula` e `Docente` non ridefiniscono `equals` e `hashCode`. Per il docente l'e-mail è modificabile e non può fare da identità; per l'aula il codice è immutabile, ma l'unicità è una regola dell'elenco (`RegistroAule`), non della singola aula. Per questo `confliggeCon` confronta aula e docente per identità degli oggetti: due prenotazioni sono in conflitto se riguardano lo stesso oggetto `Aula` o lo stesso oggetto `Docente`.
+
+*Rappresentazione testuale.* `toString()` di `Aula` ("codice – nome"), `Docente` ("Cognome Nome (email)") e `TipoAttivita` (l'etichetta) è il testo mostrato dalle `ComboBox` di JavaFX, che usano `toString()` in assenza di un convertitore: l'interfaccia non ha bisogno di classi di conversione per ciascuna entità.
+
+*Molteplicità.* Una prenotazione è associata a esattamente un'aula, un docente responsabile, una fascia oraria e un tipo di attività, e compone al più un oggetto con i dati storici del docente. Le associazioni sono navigabili solo da `Prenotazione` verso le altre classi: aule e docenti non conoscono le proprie prenotazioni. Gli elenchi delle prenotazioni di un'aula o di un docente si ottengono dal `RegistroPrenotazioni`, così le entità non devono mantenere riferimenti reciproci coerenti.
