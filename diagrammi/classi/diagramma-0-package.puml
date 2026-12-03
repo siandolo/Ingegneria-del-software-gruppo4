@@ -1,0 +1,45 @@
+@startuml diagramma-0-package
+' Diagramma dei package: strati dell'applicazione e dipendenze ammesse
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #333333
+skinparam packageBackgroundColor #FFFFFF
+skinparam packageBorderColor #333333
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #888888
+skinparam arrowColor #333333
+hide circle
+hide empty members
+
+title Diagramma 0 – Package e dipendenze
+
+package "it.unisa.diem.softeng.gruppo4" as radice {
+  class App
+
+  package "interfaccia" as interfaccia {
+  }
+  package "persistenza" as persistenza {
+  }
+  package "servizi" as servizi {
+  }
+  package "modello" as modello {
+  }
+}
+
+' App compone l'applicazione: conosce tutti gli strati
+App ..> interfaccia : <<use>>
+App ..> servizi : <<use>>
+App ..> persistenza : <<use>>
+
+interfaccia ..> servizi : <<use>>\nsolo GestioneAule, GestioneDocenti,\nGestionePrenotazioni, eccezioni
+persistenza ..> servizi : <<use>>\nArchivio, DatiArchivio,\nArchivioException
+servizi ..> modello : <<use>>
+interfaccia ..> modello : <<use>>
+persistenza ..> modello : <<use>>
+
+@enduml
