@@ -1,0 +1,93 @@
+@startuml diagramma-3-persistenza
+' Diagramma delle classi 3: package persistenza
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #333333
+skinparam packageBackgroundColor #FFFFFF
+skinparam packageBorderColor #888888
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #888888
+skinparam arrowColor #333333
+hide circle
+hide empty members
+
+title Diagramma 3 – Package persistenza
+
+package "servizi" {
+  class ArchivioException <<exception>>
+  class DatiArchivio
+  interface Archivio <<interface>> {
+    +carica() : DatiArchivio {throws ArchivioException}
+    +salva(dati : DatiArchivio) : void {throws ArchivioException}
+  }
+}
+
+package "persistenza" {
+  together {
+  class ArchivioCsv {
+    +{static} FILE_AULE : String = "aule.csv" {readOnly}
+    +{static} FILE_DOCENTI : String = "docenti.csv" {readOnly}
+    +{static} FILE_PRENOTAZIONI : String = "prenotazioni.csv" {readOnly}
+    -{static} FILE_MARCATORE : String = "salvataggio.pronto" {readOnly}
+    -cartella : Path {readOnly}
+    --
+    +ArchivioCsv(cartella : Path)
+    +carica() : DatiArchivio {throws ArchivioException}
+    +salva(dati : DatiArchivio) : void {throws ArchivioException}
+    -completaSalvataggioInterrotto() : void
+    -leggiAule(…) : List<Aula>
+    -leggiDocenti(…) : List<Docente>
+    -leggiPrenotazioni(…) : List<Prenotazione>
+    -scriviTemporaneo(…) : Path
+    -sostituisci(…) : void
+  }
+
+  class CodificaCsv <<utility>> {
+    +{static} SEPARATORE : char = ';' {readOnly}
+    --
+    -CodificaCsv()
+    +{static} componiRiga(campi : List<String>) : String
+    +{static} scomponiRiga(riga : String) : List<String>
+  }
+  }
+}
+
+package "modello" {
+  class Aula
+  class Docente
+  class Prenotazione
+  class FasciaOraria
+  enum TipoAttivita <<enumeration>>
+}
+
+note bottom of ArchivioCsv
+  <b>salva()</b>
+  0. completaSalvataggioInterrotto()
+  1. scrive i tre *.csv.tmp
+  2. crea il marcatore salvataggio.pronto
+  3. sposta i .tmp sui definitivi con Files.move
+     (ATOMIC_MOVE, altrimenti REPLACE_EXISTING)
+  4. cancella il marcatore
+  <b>completaSalvataggioInterrotto()</b>, all'inizio
+  di carica() e di salva(): con il marcatore completa
+  il passo 3, poi cancella i .tmp orfani e il marcatore
+end note
+
+' realizzazione dell'interfaccia definita nei servizi
+ArchivioCsv .up.|> Archivio
+ArchivioCsv .up.> DatiArchivio : <<create>>
+ArchivioCsv .up.> ArchivioException : <<throws>>
+ArchivioCsv .right.> CodificaCsv : <<use>>
+ArchivioCsv .down.> modello : <<create>>
+ArchivioException -[hidden]right- DatiArchivio
+DatiArchivio -[hidden]right- Archivio
+Aula -[hidden]right- Docente
+Docente -[hidden]right- Prenotazione
+Prenotazione -[hidden]right- FasciaOraria
+FasciaOraria -[hidden]right- TipoAttivita
+@enduml

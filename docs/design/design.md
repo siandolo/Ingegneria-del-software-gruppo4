@@ -165,3 +165,24 @@ Il dettaglio è nel diagramma di sequenza 6 (sezione 4.6).
 *Caricamento con `ripristina`.* I registri hanno un metodo `ripristina(List)` che sostituisce il contenuto. I dati caricati passano dai costruttori delle entità, quindi le invarianti di ogni aula, docente e prenotazione sono verificate, e `ArchivioCsv` segnala riferimenti mancanti e duplicati (FI4.4). Anche le sovrapposizioni sono controllate: `RegistroPrenotazioni.ripristina` ordina le prenotazioni per aula e fascia e poi per docente e fascia e confronta solo quelle vicine nell'ordine, con un costo O(n log n) compatibile con NF2. Se trova un conflitto lancia `SovrapposizioneException` senza modificare l'elenco; `Segreteria.carica`, che riempie per primo il registro delle prenotazioni, la trasforma in `ArchivioException` ("L'archivio contiene prenotazioni sovrapposte", FI4.4) e la segreteria resta vuota. Così l'invariante del registro (nessuna coppia di prenotazioni in conflitto) vale anche per un file modificato a mano.
 
 *`DatiArchivio`.* Il contenitore evita che l'interfaccia `Archivio` abbia sei metodi (tre di lettura e tre di scrittura) e rende esplicito che i tre elenchi si salvano e si caricano insieme: le prenotazioni fanno riferimento ad aule e docenti e non hanno senso da sole.
+
+### 3.3 Persistenza
+
+![Diagramma delle classi 3 – Persistenza](../../diagrammi/classi/diagramma-3-persistenza.png)
+
+*Diagramma delle classi 3 · package `persistenza`*
+
+| Classe | Tipo | Responsabilità |
+|---|---|---|
+| `ArchivioCsv` | classe, realizza `Archivio` | Legge e scrive i tre file `aule.csv`, `docenti.csv`, `prenotazioni.csv` in una cartella; ricollega le prenotazioni ad aule e docenti tramite codice ed e-mail; segnala la prima riga non valida con nome del file e numero di riga, fermando il caricamento (FI4.4); salva passando da file temporanei e da un file marcatore, così dopo un'interruzione l'archivio torna sempre completo e coerente (NF3, NF4) |
+| `CodificaCsv` | classe di utilità | Compone e scompone una riga CSV con separatore `;`, racchiudendo tra virgolette i campi che contengono separatore, virgolette o a capo e raddoppiando le virgolette interne |
+
+**Commento delle scelte.**
+
+*Separazione tra formato della riga e contenuto dei file.* `CodificaCsv` sa solo come trasformare una lista di stringhe in una riga e viceversa; `ArchivioCsv` sa quali colonne ha ogni file e come diventano entità. Il quoting dei campi, che è la parte più soggetta a errori (una denominazione come `Fisica II; prova scritta` contiene il separatore), è isolato in due metodi statici puri, testabili con semplici coppie ingresso/uscita.
+
+*Collegamenti per chiave attuale.* Nel file una prenotazione indica l'aula con il codice e il docente con l'e-mail che hanno al momento del salvataggio. Dato che il file viene riscritto per intero dopo ogni modifica, anche dopo un cambio di e-mail (A7) il collegamento resta valido. Al caricamento `ArchivioCsv` legge prima aule e docenti, costruisce due mappe per chiave (codice ed e-mail in minuscolo) e poi le usa per ricollegare le prenotazioni allo stesso oggetto `Aula` o `Docente`: dopo il caricamento la condivisione dei riferimenti descritta in 3.1 è ricostruita.
+
+*Errori.* Ogni errore di lettura (l'elenco completo è in 6.5) produce un'`ArchivioException` con nome del file e numero di riga. Il caricamento non corregge e non salta righe: un archivio letto a metà sarebbe poi salvato sopra quello originale, perdendo dati. Il file non viene toccato e la decisione su come proseguire è dell'impiegato (FI4.4).
+
+*Salvataggio su tre file.* Il salvataggio passa da file temporanei e da un file marcatore, così dopo un'interruzione l'archivio torna sempre a uno stato completo e coerente (NF4); il procedimento è descritto in 6.6.
