@@ -1,0 +1,173 @@
+@startuml diagramma-2-servizi
+' Diagramma delle classi 2: package servizi
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #333333
+skinparam packageBackgroundColor #FFFFFF
+skinparam packageBorderColor #888888
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #888888
+skinparam arrowColor #333333
+skinparam nodesep 40
+skinparam ranksep 60
+hide circle
+
+title Diagramma 2 – Package servizi
+
+package "servizi" {
+
+interface GestioneAule <<interface>> {
+  +inserisciAula(codice : String, nome : String, edificio : String,\n    piano : int, capienza : int) : Aula\n    {throws ArchivioException}
+  +modificaAula(aula : Aula, nome : String, edificio : String,\n    piano : int, capienza : int) : void\n    {throws ArchivioException}
+  +eliminaAula(aula : Aula) : void\n    {throws OperazioneNonConsentitaException, ArchivioException}
+  +getAule() : List<Aula>
+  +cercaAulePerNome(testo : String) : List<Aula>
+  +cercaAulaPerCodice(codice : String) : Optional<Aula>
+  +cercaAulePerCapienza(capienzaMinima : int) : List<Aula>
+}
+
+interface GestioneDocenti <<interface>> {
+  +inserisciDocente(email : String, nome : String,\n    cognome : String) : Docente\n    {throws ArchivioException}
+  +modificaDocente(docente : Docente, email : String,\n    nome : String, cognome : String) : void\n    {throws ArchivioException}
+  +eliminaDocente(docente : Docente) : void\n    {throws OperazioneNonConsentitaException, ArchivioException}
+  +getDocenti() : List<Docente>
+  +cercaDocentiPerCognome(testo : String) : List<Docente>
+  +cercaDocentePerEmail(email : String) : Optional<Docente>
+}
+
+interface GestionePrenotazioni <<interface>> {
+  +cercaAuleDisponibili(fascia : FasciaOraria,\n    capienzaMinima : int) : List<Aula>
+  +inserisciPrenotazione(aula : Aula, docente : Docente,\n    tipo : TipoAttivita, denominazione : String,\n    fascia : FasciaOraria) : Prenotazione\n    {throws SovrapposizioneException, ArchivioException}
+  +inserisciPrenotazioneRicorrente(aula : Aula, docente : Docente,\n    tipo : TipoAttivita, denominazione : String,\n    primaOccorrenza : FasciaOraria, fineSerie : LocalDate)\n    : List<Prenotazione>\n    {throws SovrapposizioneException, ArchivioException}
+  +getPrenotazioni() : List<Prenotazione>
+  +getPrenotazioniAula(aula : Aula) : List<Prenotazione>
+  +getPrenotazioniDocente(docente : Docente) : List<Prenotazione>
+  +getPrenotazioniAulaNelGiorno(aula : Aula,\n    giorno : LocalDate) : List<Prenotazione>
+  +getPrenotazioniDaSvolgere(docente : Docente) : List<Prenotazione>
+  +isAulaOccupataOra(aula : Aula) : boolean
+  +eliminaPrenotazione(prenotazione : Prenotazione) : void\n    {throws ArchivioException}
+  +getOccorrenzeFuture(occorrenza : Prenotazione)\n    : List<Prenotazione>
+  +getPrenotazioniFutureAula(aula : Aula) : List<Prenotazione>
+  +getPrenotazioniFutureDocente(docente : Docente)\n    : List<Prenotazione>
+  +eliminaOccorrenzeFuture(occorrenza : Prenotazione) : void\n    {throws ArchivioException}
+}
+
+class Segreteria {
+  -orologio : Clock {readOnly}
+  -modificheNonSalvate : boolean
+  --
+  +Segreteria(archivio : Archivio, orologio : Clock)
+  +carica() : void {throws ArchivioException}
+  +haModificheNonSalvate() : boolean
+  +salva() : void {throws ArchivioException}
+  -soloFuture(elenco : List<Prenotazione>) : List<Prenotazione>
+  ..
+  <i>più tutti i metodi delle tre interfacce</i>
+}
+
+class RegistroAule {
+  -aule : List<Aula>
+  --
+  +aggiungi(aula : Aula) : void
+  +rimuovi(aula : Aula) : void
+  +cercaPerNome(testo : String) : List<Aula>
+  +cercaPerCodice(codice : String) : Optional<Aula>
+  +cercaPerCapienzaMinima(capienzaMinima : int) : List<Aula>
+  +getAule() : List<Aula>
+  +ripristina(aule : List<Aula>) : void
+}
+
+class RegistroDocenti {
+  -docenti : List<Docente>
+  --
+  +aggiungi(docente : Docente) : void
+  +rimuovi(docente : Docente) : void
+  +cercaPerEmail(email : String) : Optional<Docente>
+  +verificaEmailDisponibile(email : String,\n    escluso : Docente) : void
+  +cercaPerCognome(testo : String) : List<Docente>
+  +getDocenti() : List<Docente>
+  +ripristina(docenti : List<Docente>) : void
+}
+
+class RegistroPrenotazioni {
+  -prenotazioni : List<Prenotazione>
+  --
+  +aggiungi(nuove : List<Prenotazione>) : void\n    {throws SovrapposizioneException}
+  +trovaConflitti(nuova : Prenotazione) : List<Prenotazione>
+  +isAulaLibera(aula : Aula, fascia : FasciaOraria) : boolean
+  +rimuovi(p : Prenotazione) : void
+  +rimuoviTutte(prenotazioni : Collection<Prenotazione>) : void
+  +getPrenotazioni() : List<Prenotazione>
+  +perAula(aula : Aula) : List<Prenotazione>
+  +perDocente(docente : Docente) : List<Prenotazione>
+  +occorrenzeDellaSerie(idSerie : String) : List<Prenotazione>
+  +ripristina(prenotazioni : List<Prenotazione>) : void\n    {throws SovrapposizioneException}
+}
+
+interface Archivio <<interface>> {
+  +carica() : DatiArchivio {throws ArchivioException}
+  +salva(dati : DatiArchivio) : void {throws ArchivioException}
+}
+
+class DatiArchivio {
+  -aule : List<Aula> {readOnly}
+  -docenti : List<Docente> {readOnly}
+  -prenotazioni : List<Prenotazione> {readOnly}
+  --
+  +DatiArchivio(aule : List<Aula>, docenti : List<Docente>,\n    prenotazioni : List<Prenotazione>)
+  +getAule() : List<Aula>
+  +getDocenti() : List<Docente>
+  +getPrenotazioni() : List<Prenotazione>
+  +{static} vuoto() : DatiArchivio
+}
+
+class SovrapposizioneException <<exception>> {
+  -conflitti : List<Prenotazione> {readOnly}
+  --
+  +SovrapposizioneException(conflitti : List<Prenotazione>)
+  +getConflitti() : List<Prenotazione>
+}
+
+class OperazioneNonConsentitaException <<exception>> {
+  -prenotazioniFuture : List<Prenotazione> {readOnly}
+  --
+  +OperazioneNonConsentitaException(messaggio : String,\n    prenotazioniFuture : List<Prenotazione>)
+  +getPrenotazioniFuture() : List<Prenotazione>
+}
+
+class ArchivioException <<exception>> {
+  +ArchivioException(messaggio : String)
+  +ArchivioException(messaggio : String, causa : Throwable)
+}
+
+}
+
+class "java.lang.Exception" as Exception #F5F5F5
+hide empty members
+
+' la facciata realizza le tre interfacce per ruolo
+Segreteria .up.|> GestioneAule
+Segreteria .up.|> GestioneDocenti
+Segreteria .up.|> GestionePrenotazioni
+
+' la segreteria possiede i tre registri e usa l'archivio
+Segreteria "1" *-down-> "1\n-aule" RegistroAule
+Segreteria "1" *-down-> "1\n-docenti" RegistroDocenti
+Segreteria "1" *-down-> "1\n-prenotazioni" RegistroPrenotazioni
+Segreteria "1" -down-> "1\n-archivio" Archivio
+Archivio .down.> DatiArchivio : <<use>>
+Segreteria ..> DatiArchivio : <<create>>
+
+' eccezioni controllate del package
+SovrapposizioneException -down-|> Exception
+OperazioneNonConsentitaException -down-|> Exception
+ArchivioException -down-|> Exception
+RegistroPrenotazioni .down.> SovrapposizioneException : <<throws>>
+RegistroAule -[hidden]down- OperazioneNonConsentitaException
+DatiArchivio -[hidden]left- ArchivioException
+@enduml
