@@ -1,0 +1,207 @@
+@startuml diagramma-4-interfaccia
+' Diagramma delle classi 4: package interfaccia e classe App
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #333333
+skinparam packageBackgroundColor #FFFFFF
+skinparam packageBorderColor #888888
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #888888
+skinparam arrowColor #333333
+skinparam nodesep 55
+skinparam ranksep 70
+hide circle
+hide empty members
+
+title Diagramma 4 – Package interfaccia e avvio
+
+class "javafx.application.Application" as Application #F5F5F5
+
+class App {
+  +{static} TITOLO : String {readOnly}
+  +{static} LARGHEZZA : double {readOnly}
+  +{static} ALTEZZA : double {readOnly}
+  +{static} CARTELLA_ARCHIVIO : String {readOnly}
+  --
+  +start(stage : Stage) : void
+  +{static} main(args : String[]) : void
+  -onRichiestaChiusura(evento : WindowEvent) : void
+}
+
+package "interfaccia" {
+
+class Dialoghi <<utility>> {
+  -Dialoghi()
+  +{static} mostraErrore(titolo : String, messaggio : String) : void
+  +{static} mostraDatiNonValidi(e : DatiNonValidiException) : void
+  +{static} chiediConferma(titolo : String, messaggio : String) : boolean
+  +{static} mostraPrenotazioni(titolo : String, messaggio : String,\n    prenotazioni : List<Prenotazione>) : void
+  +{static} chiediScelta(titolo : String, messaggio : String,\n    opzioni : List<String>) : int
+  +{static} mostraInformazione(titolo : String, messaggio : String) : void
+}
+
+class Navigatore {
+  -stage : Stage {readOnly}
+  --
+  +Navigatore(stage : Stage, aule : GestioneAule,\n    docenti : GestioneDocenti,\n    prenotazioni : GestionePrenotazioni)
+  +mostraHome() : void
+  +mostraAule() : void
+  +mostraDocenti() : void
+  +mostraPrenotazioni() : void
+  +apriNuovaPrenotazione(aulaProposta : Aula,\n    fasciaProposta : FasciaOraria) : boolean
+  -creaController(tipo : Class<?>) : Object
+}
+
+class FormatoCampi <<utility>> {
+  -FormatoCampi()
+  +{static} leggiTesto(testo : String, campo : String) : String
+  +{static} leggiIntero(testo : String, campo : String) : int
+  +{static} leggiInteroPositivo(testo : String, campo : String) : int
+  +{static} leggiOra(testo : String, campo : String) : LocalTime
+  +{static} formattaData(data : LocalDate) : String
+  +{static} formattaOra(ora : LocalTime) : String
+}
+
+class HomeController {
+  +HomeController(navigatore : Navigatore)
+  +onAule() : void
+  +onDocenti() : void
+  +onPrenotazioni() : void
+}
+
+class AuleController {
+  +AuleController(aule : GestioneAule,\n    prenotazioni : GestionePrenotazioni,\n    navigatore : Navigatore)
+  +initialize() : void
+  +onCerca() : void
+  +onMostraTutti() : void
+  +onNuovo() : void
+  +onModifica() : void
+  +onConferma() : void
+  +onAnnulla() : void
+  +onElimina() : void
+  +onGiornoPrecedente() : void
+  +onGiornoSuccessivo() : void
+  +onIndietro() : void
+  -mostraDettaglio(aula : Aula) : void
+  -aggiornaTabella() : void
+  -aggiornaGiornata() : void
+  -apriModulo() : void
+  -chiudiModulo() : void
+}
+
+class PrenotazioniController {
+  +PrenotazioniController(prenotazioni : GestionePrenotazioni,\n    aule : GestioneAule, docenti : GestioneDocenti,\n    navigatore : Navigatore)
+  +initialize() : void
+  +onCercaDisponibili() : void
+  +onPrenotaAulaDisponibile() : void
+  +onFiltro() : void
+  +onNuovaPrenotazione() : void
+  +onElimina() : void
+  +onIndietro() : void
+  -aggiornaTabella() : void
+  -leggiFascia() : FasciaOraria
+}
+
+class NuovaPrenotazioneController {
+  +NuovaPrenotazioneController(\n    prenotazioni : GestionePrenotazioni,\n    aule : GestioneAule, docenti : GestioneDocenti)
+  +initialize() : void
+  +precompila(aula : Aula, fascia : FasciaOraria) : void
+  +onRicorrenteCambiata() : void
+  +onConferma() : void
+  +onAnnulla() : void
+  +isInserita() : boolean
+  -chiudi() : void
+}
+
+class DocentiController {
+  +DocentiController(docenti : GestioneDocenti,\n    prenotazioni : GestionePrenotazioni,\n    navigatore : Navigatore)
+  +initialize() : void
+  +onCerca() : void
+  +onMostraTutti() : void
+  +onNuovo() : void
+  +onModifica() : void
+  +onConferma() : void
+  +onAnnulla() : void
+  +onElimina() : void
+  +onIndietro() : void
+  -mostraDettaglio(docente : Docente) : void
+  -aggiornaTabella() : void
+  -apriModulo() : void
+  -chiudiModulo() : void
+}
+
+}
+
+package "servizi" {
+  interface GestioneAule <<interface>>
+  interface GestionePrenotazioni <<interface>>
+  interface GestioneDocenti <<interface>>
+  class Segreteria
+}
+
+package "persistenza" {
+  class ArchivioCsv
+}
+
+' avvio: App compone gli oggetti principali
+App -up-|> Application
+App ..> ArchivioCsv : <<create>>
+App ..> Navigatore : <<create>>
+App ..> Segreteria : <<create>>
+App "1" --> "1\n-segreteria" Segreteria
+
+' utilità in alto, accanto alla schermata iniziale
+Dialoghi -[hidden]down- Navigatore
+FormatoCampi -[hidden]down- Navigatore
+Dialoghi -[hidden]right- HomeController
+HomeController -[hidden]right- FormatoCampi
+
+' il navigatore crea tutti i controller con la sua fabbrica
+Navigatore ..> HomeController : <<create>>
+Navigatore ..> AuleController : <<create>>
+Navigatore ..> DocentiController : <<create>>
+Navigatore ..> PrenotazioniController : <<create>>
+Navigatore ..> NuovaPrenotazioneController : <<create>>
+
+' i controller delle schede tengono il navigatore per cambiare schermata
+HomeController "*" -down-> "1" Navigatore
+AuleController "*" -up-> "1" Navigatore
+PrenotazioniController "*" -up-> "1" Navigatore
+DocentiController "*" -up-> "1" Navigatore
+AuleController -[hidden]right- PrenotazioniController
+PrenotazioniController -[hidden]right- NuovaPrenotazioneController
+NuovaPrenotazioneController -[hidden]right- DocentiController
+
+' campi final verso le interfacce per ruolo (molteplicità 1, ruolo = nome del campo)
+AuleController --> GestioneAule
+AuleController --> GestionePrenotazioni
+PrenotazioniController --> GestioneAule
+PrenotazioniController --> GestionePrenotazioni
+PrenotazioniController --> GestioneDocenti
+NuovaPrenotazioneController --> GestioneAule
+NuovaPrenotazioneController --> GestionePrenotazioni
+NuovaPrenotazioneController --> GestioneDocenti
+DocentiController --> GestionePrenotazioni
+DocentiController --> GestioneDocenti
+GestioneAule -[hidden]right- GestionePrenotazioni
+GestionePrenotazioni -[hidden]right- GestioneDocenti
+
+Segreteria .up.|> GestioneAule
+Segreteria .up.|> GestionePrenotazioni
+Segreteria .up.|> GestioneDocenti
+
+note top of Dialoghi
+  Dialoghi e FormatoCampi sono usate dai controller delle schede
+  e dalla finestra di inserimento (Dialoghi anche da App):
+  dipendenze omesse per leggibilità.
+  Le frecce continue verso le interfacce Gestione… sono campi
+  final con molteplicità 1 (aule, docenti, prenotazioni);
+  gli stessi tre campi li ha il Navigatore, che li riceve da App
+  e li passa ai controller (frecce omesse).
+end note
+@enduml
