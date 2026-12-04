@@ -222,3 +222,17 @@ Il dettaglio è nel diagramma di sequenza 6 (sezione 4.6).
 *`FormatoCampi` senza JavaFX.* La classe lavora su `String`, `int`, `LocalDate` e `LocalTime` e non importa nulla di JavaFX: i messaggi di errore dei campi di testo, numerici e orari sono testabili con JUnit anche se la classe appartiene al package dell'interfaccia. `leggiTesto` toglie gli spazi iniziali e finali e rifiuta un valore vuoto ("Il valore da cercare non può essere vuoto"). `leggiInteroPositivo` serve solo alla capienza minima delle ricerche e produce il messaggio di UC5 2a e UC11 3a ("La capienza minima deve essere un numero intero maggiore di zero"); nella ricerca delle aule disponibili un campo capienza minima vuoto non viene letto e vale 0, cioè nessun filtro. La capienza del modulo si legge con `leggiIntero`: la regola "maggiore di zero" la verifica solo `Aula` (DRY).
 
 *Scelte e informazioni.* Per la cancellazione di una prenotazione ricorrente `Dialoghi.chiediScelta` mostra le opzioni "Solo questa occorrenza" e "Tutte le occorrenze future" e restituisce l'indice di quella scelta, oppure -1 se l'impiegato annulla. `Dialoghi.mostraInformazione` mostra gli esiti positivi ("Inserite 14 prenotazioni") e gli avvisi che non sono errori ("La serie non ha occorrenze future"), distinti graficamente dagli errori di `mostraErrore`.
+
+### 3.5 Vista complessiva
+
+![Diagramma delle classi 5 – Vista complessiva](../../diagrammi/classi/diagramma-5-complessivo.png)
+
+*Diagramma delle classi 5 · tutte le classi, raggruppate per package*
+
+Il diagramma riporta tutte le classi senza attributi e metodi, con le relazioni principali. Si leggono le scelte delle sezioni precedenti:
+
+- da `modello` non parte nessuna freccia verso altri package: il dominio non dipende da nulla;
+- la `Segreteria` è composta dai tre registri (rombo pieno), che esistono solo dentro di lei; ogni registro aggrega le proprie entità (rombo vuoto, molteplicità *), che continuano a esistere anche fuori dal registro, per esempio nei `DatiArchivio` o nelle prenotazioni;
+- `ArchivioCsv` realizza `Archivio` e usa `CodificaCsv`; non ha relazioni con l'interfaccia grafica, e la `Segreteria` conosce solo l'interfaccia `Archivio`;
+- i controller sono collegati alle interfacce `Gestione…` che usano, come nel diagramma 4 e nella tabella di 7.3 (`HomeController` non ne usa nessuna); i controller delle schede, non la finestra di inserimento, sono collegati anche al `Navigatore`; dall'interfaccia grafica non parte nessuna relazione verso la classe concreta `Segreteria`;
+- `App` crea («create») le tre classi concrete `ArchivioCsv`, `Segreteria` e `Navigatore`; è collegata a `interfaccia`, `servizi` e `persistenza`, non al `modello`, perché non usa le sue classi.

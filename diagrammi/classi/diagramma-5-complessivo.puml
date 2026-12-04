@@ -1,0 +1,116 @@
+@startuml diagramma-5-complessivo
+' Diagramma delle classi 5: vista complessiva, solo nomi e relazioni principali
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+skinparam classAttributeIconSize 0
+skinparam classBackgroundColor #FFFFFF
+skinparam classBorderColor #333333
+skinparam packageBackgroundColor #FFFFFF
+skinparam packageBorderColor #888888
+skinparam arrowColor #333333
+skinparam nodesep 30
+skinparam ranksep 55
+skinparam linetype polyline
+hide circle
+hide members
+
+title Diagramma 5 – Vista complessiva
+
+class App
+
+package "interfaccia" {
+  class HomeController
+  class Navigatore
+  class DocentiController
+  class PrenotazioniController
+  class AuleController
+  class NuovaPrenotazioneController
+  class Dialoghi <<utility>>
+  class FormatoCampi <<utility>>
+}
+
+package "servizi" {
+  interface GestioneAule <<interface>>
+  interface GestioneDocenti <<interface>>
+  interface GestionePrenotazioni <<interface>>
+  class Segreteria
+  class RegistroAule
+  class RegistroDocenti
+  class RegistroPrenotazioni
+  interface Archivio <<interface>>
+  class DatiArchivio
+  class SovrapposizioneException <<exception>>
+  class OperazioneNonConsentitaException <<exception>>
+  class ArchivioException <<exception>>
+}
+
+package "persistenza" {
+  class ArchivioCsv
+  class CodificaCsv <<utility>>
+}
+
+package "modello" {
+  class Aula
+  class Docente
+  class Prenotazione
+  class FasciaOraria
+  enum TipoAttivita <<enumeration>>
+  class DatiNonValidiException <<exception>>
+}
+
+' composizione all'avvio: App conosce solo interfaccia, servizi e persistenza
+App .down.> Navigatore : <<create>>
+App ..> Segreteria : <<create>>
+App ..> ArchivioCsv : <<create>>
+
+' interfaccia: il navigatore crea i controller, che tornano a lui per cambiare schermata
+HomeController -down-> Navigatore
+AuleController -down-> Navigatore
+DocentiController -down-> Navigatore
+PrenotazioniController -down-> Navigatore
+Navigatore .down.> NuovaPrenotazioneController : <<create>>
+
+' interfaccia -> servizi: solo le interfacce per ruolo (campi final)
+AuleController -down-> GestioneAule
+AuleController -down-> GestionePrenotazioni
+DocentiController -down-> GestioneDocenti
+DocentiController -down-> GestionePrenotazioni
+PrenotazioniController -down-> GestioneAule
+PrenotazioniController -down-> GestioneDocenti
+PrenotazioniController -down-> GestionePrenotazioni
+NuovaPrenotazioneController -down-> GestioneAule
+NuovaPrenotazioneController -down-> GestioneDocenti
+NuovaPrenotazioneController -down-> GestionePrenotazioni
+
+' servizi
+Segreteria .up.|> GestioneAule
+Segreteria .up.|> GestioneDocenti
+Segreteria .up.|> GestionePrenotazioni
+Segreteria *-down-> RegistroDocenti
+Segreteria *-down-> RegistroPrenotazioni
+Segreteria *-down-> RegistroAule
+Segreteria -right-> Archivio
+Archivio .down.> DatiArchivio
+RegistroPrenotazioni .down.> SovrapposizioneException
+
+' persistenza realizza l'astrazione dei servizi
+ArchivioCsv .left.|> Archivio
+ArchivioCsv .down.> CodificaCsv
+
+' modello
+RegistroAule o-down-> "*" Aula
+RegistroPrenotazioni o-down-> "*" Prenotazione
+RegistroDocenti o-down-> "*" Docente
+Prenotazione -down-> "1" Docente
+SovrapposizioneException -[hidden]down- Prenotazione
+Prenotazione -down-> "1" Aula
+Prenotazione *-down-> "1" FasciaOraria
+Prenotazione -down-> "1" TipoAttivita
+
+' disposizione
+FasciaOraria -[hidden]right- DatiNonValidiException
+Dialoghi -[hidden]right- FormatoCampi
+@enduml
