@@ -1,0 +1,480 @@
+package it.unisa.diem.softeng.gruppo4.servizi;
+
+import it.unisa.diem.softeng.gruppo4.modello.Aula;
+import it.unisa.diem.softeng.gruppo4.modello.DatiNonValidiException;
+import it.unisa.diem.softeng.gruppo4.modello.Docente;
+import it.unisa.diem.softeng.gruppo4.modello.FasciaOraria;
+import it.unisa.diem.softeng.gruppo4.modello.Prenotazione;
+import it.unisa.diem.softeng.gruppo4.modello.TipoAttivita;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * @brief Facciata della logica applicativa: gestisce aule, docenti e prenotazioni.
+ *
+ * Tiene i tre registri in memoria e applica le regole che coinvolgono più
+ * registri o il tempo (cancellazioni vincolate, dati storici dei docenti,
+ * prenotazioni nel passato, serie ricorrenti). Dopo ogni operazione che
+ * modifica i dati salva l'archivio (FI4.1, A16). Se il salvataggio non riesce
+ * la modifica resta in memoria e la segreteria ricorda che ci sono modifiche
+ * non salvate: ogni salvataggio successivo riscrive l'intero archivio, quindi
+ * anche quelle. L'orologio è ricevuto dal costruttore, così le regole su
+ * prenotazioni future e passate si possono provare con un orologio fisso.
+ *
+ * @invariant Ogni prenotazione fa riferimento a un'aula e a un docente presenti nei registri.
+ */
+public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenotazioni {
+
+    private final RegistroAule aule;
+    private final RegistroDocenti docenti;
+    private final RegistroPrenotazioni prenotazioni;
+    private final Archivio archivio;
+    // fornisce l'istante attuale per le regole sul tempo (A7, A8, A9, A10)
+    private final Clock orologio;
+    // true dopo un salvataggio fallito, finché un salvataggio non riesce
+    private boolean modificheNonSalvate;
+
+    /**
+     * @brief Crea una segreteria vuota collegata a un archivio.
+     * @param[in] archivio L'archivio da cui caricare e su cui salvare i dati.
+     * @param[in] orologio L'orologio da cui leggere l'istante attuale.
+     * @pre archivio e orologio non sono null.
+     * @post I tre registri sono vuoti; l'archivio non è ancora stato letto.
+     */
+    public Segreteria(Archivio archivio, Clock orologio) {
+        this.archivio = archivio;
+        this.orologio = orologio;
+        this.aule = new RegistroAule();
+        this.docenti = new RegistroDocenti();
+        this.prenotazioni = new RegistroPrenotazioni();
+    }
+
+    /**
+     * @brief Carica l'archivio e riempie i tre registri (FI4.2, FI4.3).
+     *
+     * I registri vengono riempiti con ripristina: le entità sono già state
+     * costruite (e quindi verificate) dall'archivio. Per primo si riempie
+     * RegistroPrenotazioni, che controlla che non ci siano prenotazioni
+     * sovrapposte; se ce ne sono, la SovrapposizioneException diventa una
+     * ArchivioException con il messaggio "L'archivio contiene prenotazioni
+     * sovrapposte" (FI4.4) e nessun registro è stato riempito.
+     *
+     * @throws ArchivioException Se l'archivio esiste ma non si può leggere o
+     *         contiene prenotazioni sovrapposte (FI4.4).
+     * @post Se non viene lanciata l'eccezione i registri contengono i dati dell'archivio.
+     * @post Se viene lanciata l'eccezione la segreteria resta vuota e utilizzabile;
+     *       la scelta su come proseguire spetta all'interfaccia.
+     */
+    public void carica() throws ArchivioException {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Inserisce una nuova aula e salva l'archivio (FI1.1–FI1.3).
+     *
+     * Crea l'aula (validazione e pulizia degli spazi) e poi la passa al registro,
+     * che controlla l'unicità del codice ripulito.
+     *
+     * @param[in] codice Codice identificativo.
+     * @param[in] nome Nome dell'aula.
+     * @param[in] edificio Edificio.
+     * @param[in] piano Piano.
+     * @param[in] capienza Capienza, maggiore di zero.
+     * @return L'aula inserita.
+     * @throws DatiNonValidiException Se un dato non è valido o il codice è già presente.
+     * @throws ArchivioException Se il salvataggio non riesce; l'aula resta inserita.
+     */
+    @Override
+    public Aula inserisciAula(String codice, String nome, String edificio, int piano, int capienza)
+            throws ArchivioException {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Modifica un'aula e salva l'archivio (FI1.4, FI1.12).
+     * @param[in] aula L'aula da modificare.
+     * @param[in] nome Nuovo nome.
+     * @param[in] edificio Nuovo edificio.
+     * @param[in] piano Nuovo piano.
+     * @param[in] capienza Nuova capienza.
+     * @throws DatiNonValidiException Se un dato non è valido, compresa una capienza
+     *         non maggiore di zero; l'aula non cambia.
+     * @throws ArchivioException Se il salvataggio non riesce; la modifica resta in memoria.
+     */
+    @Override
+    public void modificaAula(Aula aula, String nome, String edificio, int piano, int capienza)
+            throws ArchivioException {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Cancella un'aula senza prenotazioni future e salva l'archivio (FI1.5–FI1.7, A8).
+     *
+     * Ricontrolla le prenotazioni future anche se l'interfaccia lo ha già fatto
+     * con getPrenotazioniFutureAula (A8). Una prenotazione in corso non è futura
+     * (A9) e viene cancellata con le passate. Rimuove prima queste prenotazioni e
+     * poi l'aula.
+     *
+     * @param[in] aula L'aula da cancellare.
+     * @throws OperazioneNonConsentitaException Se l'aula ha prenotazioni future;
+     *         l'eccezione le contiene e nulla viene cancellato.
+     * @throws ArchivioException Se il salvataggio non riesce; la cancellazione resta in memoria.
+     */
+    @Override
+    public void eliminaAula(Aula aula) throws OperazioneNonConsentitaException, ArchivioException {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Restituisce tutte le aule (FI1.8).
+     * @return Le aule ordinate per codice.
+     */
+    @Override
+    public List<Aula> getAule() {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Cerca le aule il cui nome contiene il testo (FI1.9), con RegistroAule.cercaPerNome.
+     * @param[in] testo Testo da cercare nel nome.
+     * @return Le aule trovate, ordinate per codice.
+     */
+    @Override
+    public List<Aula> cercaAulePerNome(String testo) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Cerca un'aula per codice (FI1.10), con RegistroAule.cercaPerCodice.
+     * @param[in] codice Il codice completo da cercare.
+     * @return L'aula trovata, oppure un Optional vuoto.
+     */
+    @Override
+    public Optional<Aula> cercaAulaPerCodice(String codice) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Cerca le aule con capienza almeno pari al valore (FI1.11).
+     *
+     * Usa RegistroAule.cercaPerCapienzaMinima.
+     *
+     * @param[in] capienzaMinima Capienza minima richiesta.
+     * @return Le aule trovate, ordinate per codice.
+     */
+    @Override
+    public List<Aula> cercaAulePerCapienza(int capienzaMinima) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Inserisce un nuovo docente e salva l'archivio (FI2.1–FI2.3).
+     *
+     * Crea il docente (validazione e pulizia degli spazi) e poi lo passa al
+     * registro, che controlla l'unicità dell'e-mail ripulita.
+     *
+     * @param[in] email E-mail istituzionale.
+     * @param[in] nome Nome.
+     * @param[in] cognome Cognome.
+     * @return Il docente inserito.
+     * @throws DatiNonValidiException Se un dato non è valido o l'e-mail è già usata.
+     * @throws ArchivioException Se il salvataggio non riesce; il docente resta inserito.
+     */
+    @Override
+    public Docente inserisciDocente(String email, String nome, String cognome)
+            throws ArchivioException {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Modifica un docente conservando i dati storici delle prenotazioni non future (FI2.11, A7).
+     *
+     * Segue l'ordine di UC7: (a) crea un Docente temporaneo con i nuovi dati, che
+     * li valida e toglie gli spazi; (b) verifica con
+     * RegistroDocenti.verificaEmailDisponibile che l'e-mail ripulita non sia di
+     * un altro docente; (c) chiama congelaDatiDocente sulle prenotazioni non
+     * future del docente; (d) chiama docente.modifica, che a questo punto non
+     * può più fallire. Se (a) o (b) rifiutano i dati nulla è cambiato.
+     *
+     * @param[in] docente Il docente da modificare.
+     * @param[in] email Nuova e-mail.
+     * @param[in] nome Nuovo nome.
+     * @param[in] cognome Nuovo cognome.
+     * @throws DatiNonValidiException Se un dato non è valido o l'e-mail è già usata.
+     * @throws ArchivioException Se il salvataggio non riesce; la modifica resta in memoria.
+     */
+    @Override
+    public void modificaDocente(Docente docente, String email, String nome, String cognome)
+            throws ArchivioException {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Cancella un docente senza prenotazioni future e salva l'archivio (FI2.5–FI2.7, A8).
+     *
+     * Ricontrolla le prenotazioni future anche se l'interfaccia lo ha già fatto
+     * con getPrenotazioniFutureDocente (A8). Una prenotazione in corso non è
+     * futura (A9) e viene cancellata con le passate. Rimuove prima queste
+     * prenotazioni e poi il docente.
+     *
+     * @param[in] docente Il docente da cancellare.
+     * @throws OperazioneNonConsentitaException Se il docente ha prenotazioni future;
+     *         l'eccezione le contiene e nulla viene cancellato.
+     * @throws ArchivioException Se il salvataggio non riesce; la cancellazione resta in memoria.
+     */
+    @Override
+    public void eliminaDocente(Docente docente)
+            throws OperazioneNonConsentitaException, ArchivioException {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Restituisce tutti i docenti (FI2.8).
+     * @return I docenti in ordine alfabetico.
+     */
+    @Override
+    public List<Docente> getDocenti() {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Cerca i docenti il cui cognome contiene il testo (FI2.9).
+     *
+     * Usa RegistroDocenti.cercaPerCognome.
+     *
+     * @param[in] testo Testo da cercare nel cognome.
+     * @return I docenti trovati, in ordine alfabetico.
+     */
+    @Override
+    public List<Docente> cercaDocentiPerCognome(String testo) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Cerca un docente per e-mail (FI2.10), con RegistroDocenti.cercaPerEmail.
+     * @param[in] email L'e-mail completa da cercare.
+     * @return Il docente trovato, oppure un Optional vuoto.
+     */
+    @Override
+    public Optional<Docente> cercaDocentePerEmail(String email) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Cerca le aule con capienza sufficiente e libere nella fascia indicata (FI3.1).
+     *
+     * Prende le aule da RegistroAule.cercaPerCapienzaMinima (0 = tutte) e tiene
+     * quelle per cui RegistroPrenotazioni.isAulaLibera è vero.
+     *
+     * @param[in] fascia Data e orario richiesti.
+     * @param[in] capienzaMinima Capienza minima; 0 per non filtrare.
+     * @return Le aule disponibili, ordinate per codice.
+     */
+    @Override
+    public List<Aula> cercaAuleDisponibili(FasciaOraria fascia, int capienzaMinima) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Inserisce una prenotazione singola e salva l'archivio (FI3.2, FI3.5, FI3.7, FI3.8).
+     *
+     * Rifiuta una prenotazione il cui inizio non è successivo all'istante
+     * dell'orologio (un inizio uguale all'istante attuale è rifiutato, A10) e
+     * lascia il controllo dei conflitti a RegistroPrenotazioni.
+     *
+     * @param[in] aula Aula da prenotare.
+     * @param[in] docente Docente responsabile.
+     * @param[in] tipo Tipo di attività.
+     * @param[in] denominazione Denominazione dell'attività.
+     * @param[in] fascia Data e orario.
+     * @return La prenotazione inserita.
+     * @throws DatiNonValidiException Se un dato non è valido o l'inizio non è successivo
+     *         all'istante attuale (campo "Data").
+     * @throws SovrapposizioneException Se la prenotazione è in conflitto con altre.
+     * @throws ArchivioException Se il salvataggio non riesce; la prenotazione resta inserita.
+     */
+    @Override
+    public Prenotazione inserisciPrenotazione(Aula aula, Docente docente, TipoAttivita tipo,
+            String denominazione, FasciaOraria fascia)
+            throws SovrapposizioneException, ArchivioException {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Inserisce una serie settimanale, tutta o niente, e salva l'archivio (FI3.3, FI3.6, FI3.9).
+     *
+     * Rifiuta una prima occorrenza il cui inizio non è successivo all'istante
+     * dell'orologio (A10) e una fineSerie mancante o precedente alla prima data, genera un
+     * identificativo di serie con UUID, crea un'occorrenza per settimana con
+     * FasciaOraria.spostaDiSettimane fino a fineSerie compresa e aggiunge tutte
+     * le occorrenze in un solo passo. Con fineSerie uguale alla prima data si
+     * ottiene una serie di una sola occorrenza.
+     *
+     * @param[in] aula Aula da prenotare.
+     * @param[in] docente Docente responsabile.
+     * @param[in] tipo Tipo di attività.
+     * @param[in] denominazione Denominazione dell'attività.
+     * @param[in] primaOccorrenza Data e orario della prima occorrenza.
+     * @param[in] fineSerie Data di termine, compresa.
+     * @return Le occorrenze inserite, ordinate per data.
+     * @throws DatiNonValidiException Se un dato non è valido, se l'inizio della prima
+     *         occorrenza non è successivo all'istante attuale (campo "Data", A10),
+     *         se fineSerie è null o precede la prima data (campo "Ripeti fino al", FI3.6).
+     * @throws SovrapposizioneException Se almeno un'occorrenza è in conflitto con altre prenotazioni.
+     * @throws ArchivioException Se il salvataggio non riesce; la serie resta inserita.
+     */
+    @Override
+    public List<Prenotazione> inserisciPrenotazioneRicorrente(Aula aula, Docente docente,
+            TipoAttivita tipo, String denominazione, FasciaOraria primaOccorrenza,
+            LocalDate fineSerie) throws SovrapposizioneException, ArchivioException {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Restituisce tutte le prenotazioni (FI3.10).
+     * @return Le prenotazioni ordinate per data e ora di inizio.
+     */
+    @Override
+    public List<Prenotazione> getPrenotazioni() {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Restituisce le prenotazioni di un'aula (FI3.11).
+     * @param[in] aula L'aula scelta.
+     * @return Le prenotazioni dell'aula, ordinate.
+     */
+    @Override
+    public List<Prenotazione> getPrenotazioniAula(Aula aula) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Restituisce le prenotazioni di un docente (FI3.12).
+     * @param[in] docente Il docente scelto.
+     * @return Le prenotazioni del docente, ordinate.
+     */
+    @Override
+    public List<Prenotazione> getPrenotazioniDocente(Docente docente) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Restituisce le prenotazioni di un'aula in un giorno (IU12).
+     * @param[in] aula L'aula scelta.
+     * @param[in] giorno Il giorno da mostrare.
+     * @return Le prenotazioni dell'aula in quel giorno, ordinate per ora di inizio.
+     */
+    @Override
+    public List<Prenotazione> getPrenotazioniAulaNelGiorno(Aula aula, LocalDate giorno) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Restituisce le prenotazioni non concluse di un docente rispetto all'orologio (IU13).
+     * @param[in] docente Il docente scelto.
+     * @return Le prenotazioni da svolgere, ordinate.
+     */
+    @Override
+    public List<Prenotazione> getPrenotazioniDaSvolgere(Docente docente) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Dice se l'aula ha una prenotazione in corso secondo l'orologio (IU11).
+     * @param[in] aula L'aula da controllare.
+     * @return true se l'aula è occupata adesso, false altrimenti.
+     */
+    @Override
+    public boolean isAulaOccupataOra(Aula aula) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Cancella una singola prenotazione e salva l'archivio (FI3.13).
+     * @param[in] prenotazione La prenotazione da cancellare.
+     * @throws ArchivioException Se il salvataggio non riesce; la cancellazione resta in memoria.
+     */
+    @Override
+    public void eliminaPrenotazione(Prenotazione prenotazione) throws ArchivioException {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Restituisce le occorrenze della serie che iniziano dopo l'istante attuale (UC18, IU5, A9).
+     * @param[in] occorrenza Un'occorrenza della serie.
+     * @return Le occorrenze future ordinate per data; lista vuota se non ce ne sono
+     *         o se occorrenza non è ricorrente.
+     */
+    @Override
+    public List<Prenotazione> getOccorrenzeFuture(Prenotazione occorrenza) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Restituisce le prenotazioni dell'aula che iniziano dopo l'istante attuale (FI1.6).
+     * @param[in] aula L'aula da controllare.
+     * @return Le prenotazioni future dell'aula, ordinate; lista vuota se non ce ne sono.
+     */
+    @Override
+    public List<Prenotazione> getPrenotazioniFutureAula(Aula aula) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Restituisce le prenotazioni del docente che iniziano dopo l'istante attuale (FI2.6).
+     * @param[in] docente Il docente da controllare.
+     * @return Le prenotazioni future del docente, ordinate; lista vuota se non ce ne sono.
+     */
+    @Override
+    public List<Prenotazione> getPrenotazioniFutureDocente(Docente docente) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Cancella le occorrenze future della serie e salva l'archivio (FI3.14, A9).
+     * @param[in] occorrenza Un'occorrenza della serie.
+     * @throws ArchivioException Se il salvataggio non riesce; la cancellazione resta in memoria.
+     * @pre occorrenza.isRicorrente()
+     */
+    @Override
+    public void eliminaOccorrenzeFuture(Prenotazione occorrenza) throws ArchivioException {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    // tiene solo le prenotazioni future rispetto all'orologio (A9); la usano le
+    // cancellazioni di aule e docenti e le letture che precedono la conferma
+    private List<Prenotazione> soloFuture(List<Prenotazione> elenco) {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Dice se l'ultimo salvataggio è fallito e ci sono modifiche solo in memoria.
+     *
+     * Non fa parte delle interfacce per ruolo: la usa solo App alla chiusura
+     * della finestra.
+     *
+     * @return true se ci sono modifiche non ancora salvate, false altrimenti.
+     */
+    public boolean haModificheNonSalvate() {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+
+    /**
+     * @brief Salva l'intero archivio con il contenuto attuale dei tre registri (FI4.1).
+     *
+     * È chiamato al termine di ogni operazione che modifica i dati e da App alla
+     * chiusura, se ci sono modifiche non salvate. Crea un DatiArchivio con i tre
+     * registri e lo passa ad Archivio.salva.
+     *
+     * @throws ArchivioException Se il salvataggio non riesce (FI4.5); i dati in
+     *         memoria non cambiano.
+     * @post Se non viene lanciata l'eccezione haModificheNonSalvate() restituisce
+     *       false; altrimenti restituisce true.
+     */
+    public void salva() throws ArchivioException {
+        throw new UnsupportedOperationException("Da implementare");
+    }
+}
