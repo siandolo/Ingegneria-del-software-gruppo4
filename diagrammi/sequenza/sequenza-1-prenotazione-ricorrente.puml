@@ -1,0 +1,58 @@
+@startuml sequenza-1-prenotazione-ricorrente
+' Diagramma di sequenza 1: inserimento di una serie settimanale
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+skinparam actorBorderColor #333333
+skinparam actorBackgroundColor #FFFFFF
+skinparam participantBorderColor #333333
+skinparam participantBackgroundColor #FFFFFF
+skinparam sequenceLifeLineBorderColor #888888
+skinparam sequenceGroupBorderColor #666666
+skinparam sequenceGroupBackgroundColor #F5F5F5
+skinparam sequenceDividerBackgroundColor #EEEEEE
+skinparam sequenceDividerBorderColor #888888
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #888888
+skinparam arrowColor #333333
+hide footbox
+title Sequenza 1 – Inserimento di una prenotazione ricorrente (UC14, UC15)
+autonumber
+
+actor Impiegato
+participant "c : NuovaPrenotazioneController" as c
+participant "s : Segreteria" as s
+participant "rp : RegistroPrenotazioni" as rp
+participant "a : Archivio" as a
+
+Impiegato -> c : clic su "Conferma"
+c -> c : legge i campi e crea la FasciaOraria\ndella prima occorrenza
+c -> s : inserisciPrenotazioneRicorrente(aula, docente, tipo,\ndenominazione, primaOccorrenza, fineSerie)
+
+break dati non validi (A10, FI3.6)
+  s --> c : <<throw>> DatiNonValidiException
+  c --> Impiegato : mostra l'errore, la finestra resta aperta
+end
+
+loop per ogni settimana fino a fineSerie
+  s -> s : crea l'occorrenza con lo stesso idSerie
+end
+
+s -> rp : aggiungi(occorrenze)
+loop per ogni occorrenza
+  rp -> rp : trovaConflitti(occorrenza)
+end
+
+break almeno un conflitto (FI3.7, FI3.8, FI3.9)
+  rp --> s : <<throw>> SovrapposizioneException
+  s --> c : <<throw>> SovrapposizioneException
+  c --> Impiegato : mostra le date in conflitto
+end
+
+rp --> s : occorrenze aggiunte
+s -> a : salva(dati)
+s --> c : occorrenze
+c --> Impiegato : "Inserite N prenotazioni", chiude la finestra
+@enduml

@@ -236,3 +236,33 @@ Il diagramma riporta tutte le classi senza attributi e metodi, con le relazioni 
 - `ArchivioCsv` realizza `Archivio` e usa `CodificaCsv`; non ha relazioni con l'interfaccia grafica, e la `Segreteria` conosce solo l'interfaccia `Archivio`;
 - i controller sono collegati alle interfacce `Gestione…` che usano, come nel diagramma 4 e nella tabella di 7.3 (`HomeController` non ne usa nessuna); i controller delle schede, non la finestra di inserimento, sono collegati anche al `Navigatore`; dall'interfaccia grafica non parte nessuna relazione verso la classe concreta `Segreteria`;
 - `App` crea («create») le tre classi concrete `ArchivioCsv`, `Segreteria` e `Navigatore`; è collegata a `interfaccia`, `servizi` e `persistenza`, non al `modello`, perché non usa le sue classi.
+
+## 4. Diagrammi di sequenza
+
+I diagrammi di sequenza descrivono le interazioni che coinvolgono più classi o che realizzano le regole più delicate dei requisiti. Le operazioni semplici, come l'inserimento di un'aula o l'elenco dei docenti, non sono disegnate: seguono lo schema controller → interfaccia di servizio → registro e terminano con il salvataggio del diagramma 7. Ogni diagramma mostra solo gli oggetti principali (controller, `Segreteria`, registri e archivio): i passaggi interni sono riassunti in un messaggio e descritti per esteso nel testo, le finestre di `Dialoghi` compaiono come risposte del controller all'impiegato e le uscite anticipate (dati non validi, conflitti, annullamenti) sono frammenti `break`.
+
+### 4.1 Inserimento di una prenotazione ricorrente
+
+![Diagramma di sequenza 1 – Prenotazione ricorrente](../../diagrammi/sequenza/sequenza-1-prenotazione-ricorrente.png)
+
+*Diagramma di sequenza 1 · UC14 e UC15*
+
+**Cosa mostra.** Le interazioni che vanno dalla pressione di "Conferma" nella finestra Nuova prenotazione, con la casella "Ripeti ogni settimana" selezionata, fino al salvataggio dell'intera serie o al suo rifiuto.
+
+**Flusso normale.**
+
+1. `c : NuovaPrenotazioneController` legge aula, docente e tipo dalle `ComboBox`, la denominazione, la data, gli orari (con `FormatoCampi.leggiOra`) e la data di termine, e costruisce la `FasciaOraria` della prima occorrenza.
+2. Il controller chiama `inserisciPrenotazioneRicorrente(aula, docente, tipo, denominazione, primaOccorrenza, fineSerie)` su `s : Segreteria`.
+3. La `Segreteria` verifica che l'inizio della prima occorrenza sia successivo all'istante dell'orologio (A10: un inizio uguale all'istante attuale è rifiutato) e che `fineSerie` sia presente e non preceda la sua data (FI3.6), poi genera l'identificativo della serie con `UUID.randomUUID()`.
+4. In un ciclo, finché la data non supera `fineSerie`, ottiene la fascia della settimana i-esima con `spostaDiSettimane(i)` e crea una `Prenotazione` con l'identificativo della serie e la data di termine (FI3.3, ED4, A5). Se `fineSerie` coincide con la prima data la serie ha una sola occorrenza, e resta comunque una serie.
+5. La lista delle occorrenze passa a `RegistroPrenotazioni.aggiungi`, che per ogni occorrenza chiama `trovaConflitti`; questo confronta l'occorrenza con le prenotazioni esistenti tramite `confliggeCon`, che a sua volta usa `FasciaOraria.siSovrapponeA` (UC15).
+6. Non ci sono conflitti: il registro aggiunge tutte le occorrenze.
+7. La `Segreteria` chiama `salva()`, che passa un nuovo `DatiArchivio` ad `Archivio.salva` (FI4.1), e restituisce la lista delle occorrenze; il controller indica quante prenotazioni sono state inserite (UC14, passo 4) con `Dialoghi.mostraInformazione` ("Inserite N prenotazioni"), chiude la finestra e `isInserita()` restituisce `true`.
+
+**Flussi alternativi.**
+
+- Un dato non è valido (orario non nel formato hh:mm, fine non successiva all'inizio, inizio della prima occorrenza non successivo all'istante attuale, "Ripeti ogni settimana" selezionato con "Ripeti fino al" vuoto, data di termine precedente): `DatiNonValidiException` arriva al controller, che la mostra con `Dialoghi.mostraDatiNonValidi`; la finestra resta aperta (IU3, UC14 1a).
+- Almeno un'occorrenza è in conflitto: `aggiungi` lancia `SovrapposizioneException` con tutti i conflitti, senza aggiungere nulla; l'eccezione attraversa la `Segreteria`, che non salva, e il controller chiama `Dialoghi.mostraPrenotazioni` con `getConflitti()` (FI3.9, IU4, UC14 3a).
+- Il salvataggio fallisce: le occorrenze sono già in memoria; il controller imposta `inserita` a `true`, mostra l'errore con `Dialoghi.mostraErrore` e chiude la finestra, così la serie non può essere inserita due volte (il resto nel diagramma 7).
+
+**Requisiti realizzati.** UC12, UC14, UC15; FI3.3, FI3.4, FI3.5, FI3.6, FI3.7, FI3.8, FI3.9, FI4.1, FI4.5; ED4; IU3, IU4, IU7; A4, A5, A10.
