@@ -1,0 +1,86 @@
+@startsalt schermata-3-docenti
+' Wireframe 3: scheda Docenti (dalla bozza "scheda docenti")
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+
+title Schermata 3 – Scheda Docenti (Docenti.fxml)
+
+{
+{+
+  { [ <&arrow-left> ] | .  | .  | .  | .  | .  | <size:18><b>Scheda Docenti</b></size> }
+  ==
+  {!
+    {
+      { Cerca per | ^Cognome^ | "<i>testo da cercare</i>" | [Cerca] | [Mostra tutti] }
+      .
+      { [Nuovo docente] }
+      .
+      {#
+        <b>Cognome ▲ | <b>Nome | <b>E-mail
+        Bianchi | Anna | a.bianchi@unisa.it
+        Esposito | Carlo | c.esposito@unisa.it
+        Rossi | Mario | m.rossi@unisa.it
+        Verdi | Luca | l.verdi@unisa.it
+        . | . | .
+      }
+    } | {
+      <b>Docente selezionato
+      {
+        Cognome: | <b>Rossi
+        Nome: | Mario
+        E-mail: | m.rossi@unisa.it
+      }
+      .
+      { [Modifica] | .  | .  | . | [Elimina] }
+      .
+      {^"Prenotazioni da svolgere"
+        {#
+          <b>Data | <b>Orario | <b>Aula | <b>Tipo | <b>Attività | <b>Serie
+          03/03/2027 | 08:30–10:30 | A101 | Lezione | Analisi I | ↻
+          10/03/2027 | 08:30–10:30 | A101 | Lezione | Analisi I | ↻
+          12/03/2027 | 14:00–17:00 | B001 | Esame | Analisi I | .
+          17/03/2027 | 08:30–10:30 | A101 | Lezione | Analisi I | ↻
+        }
+      }
+    }
+  }
+}
+.
+{
+  <i>Pannello di destra dopo "Nuovo docente" o "Modifica"</i> | .  | <i>Finestre aperte da "Elimina" (anche nella scheda Aule)</i>
+  {+
+    <b>Nuovo docente / Modifica docente
+    {
+      E-mail | "m.rossi@unisa.it  "
+      Nome | "Mario             "
+      Cognome | "Rossi             "
+    }
+    .
+    { [Conferma] | . | [Annulla] }
+  } | . | {
+    <i>1. Verifica: il docente ha prenotazioni future (UC8 2a)</i>
+    {+
+      <b>Cancellazione non consentita</b>
+      Il docente ha 14 prenotazioni future: cancellarle prima del docente.
+      {#
+        <b>Data | <b>Orario | <b>Aula | <b>Docente | <b>Attività
+        03/03/2027 | 08:30–10:30 | A101 – Aula 101 | Rossi Mario | Lezione – Analisi I
+        … | … | … | … | …
+      }
+      { [OK] }
+    }
+    .
+    <i>2. Nessuna prenotazione futura: conferma (UC8 passo 3)</i>
+    {+
+      <b>Conferma cancellazione</b>
+      Cancellare il docente Rossi Mario (m.rossi@unisa.it)?
+      Verranno cancellate anche le sue prenotazioni passate o in corso.
+      { [OK] | [Annulla] }
+    }
+  }
+}
+}
+@endsalt

@@ -415,3 +415,41 @@ La precondizione `@pre occorrenza.isRicorrente()` di `eliminaOccorrenzeFuture` �
 - Errore di scrittura in un passo qualsiasi (disco pieno, cartella in sola lettura): i passi successivi all'errore non vengono eseguiti (frammento `break`). L'`IOException` diventa `ArchivioException` con un messaggio leggibile e la causa originale. Se l'errore avviene prima del marcatore, i definitivi sono quelli del salvataggio precedente; se avviene dopo, il passo 0 del caricamento o del salvataggio successivo completa gli spostamenti (NF4). L'eccezione attraversa la `Segreteria`, dove la modifica resta in memoria e viene registrata come non salvata, e arriva al controller, che la mostra con `Dialoghi.mostraErrore` (FI4.5).
 
 **Requisiti realizzati.** FI4.1, FI4.5; NF3, NF4, NF11; A16.
+
+## 5. Interfaccia utente
+
+L'interfaccia parte dalle bozze a mano delle schermate iniziale, Aule e Docenti; la scheda Prenotazioni e la finestra di inserimento sono state progettate con la stessa struttura. Dalle bozze viene anche la navigazione: la schermata iniziale è la finestra principale e offre le tre sezioni, ciascuna a un clic (IU1); ogni scheda ha la freccia "indietro" per tornarci. Dove le bozze divergevano dai requisiti valgono i requisiti: gli elenchi sono tabelle (IU2), la ricerca di aule e docenti usa il menu "Cerca per" come in UC5 e UC10, la cancellazione di un'aula o di un docente con prenotazioni future è rifiutata prima di chiedere conferma, come in UC3 e UC8 (A8). Le etichette dei pulsanti seguono i casi d'uso ("Nuova aula", "Nuovo docente", "Modifica", "Elimina").
+
+| Requisito | Dove è realizzato |
+|---|---|
+| IU1 | La schermata iniziale, finestra principale, offre le tre sezioni con tre pulsanti; freccia "indietro" in ogni scheda (5.1) |
+| IU2 | Tabelle di aule, docenti, prenotazioni, aule disponibili, prenotazioni da svolgere, conflitti (5.2–5.5) |
+| IU3 | `Dialoghi.mostraDatiNonValidi` con campo e vincolo da `DatiNonValidiException` (tutte le schermate con moduli) |
+| IU4 | Finestra dei conflitti con data, orario, aula, docente (5.5) |
+| IU5 | `Dialoghi.chiediConferma` prima di ogni cancellazione, con l'oggetto da cancellare oppure il riepilogo delle occorrenze future (5.2–5.4; motivazione in 3.2); per aule e docenti la conferma compare solo dopo la verifica delle prenotazioni future |
+| IU6 | `ComboBox` di aula e docente nella finestra di inserimento (5.5) |
+| IU7 | `DatePicker` per le date, campi hh:mm letti da `FormatoCampi.leggiOra` (5.4, 5.5) |
+| IU8 | Colonna "Serie" con il simbolo ↻ (5.3, 5.4) |
+| IU9 | Pulsante "Prenota quest'aula" nei risultati della ricerca (5.4) |
+| IU10 | Riordino per colonna delle `TableView` (5.2–5.4) |
+| IU11 | Indicatore "Libera/Occupata adesso" nel dettaglio dell'aula, `isAulaOccupataOra` (5.2) |
+| IU12 | Riquadro "Giornata dell'aula" con le frecce per il giorno precedente e successivo, `getPrenotazioniAulaNelGiorno` (5.2) |
+| IU13 | Tabella "Prenotazioni da svolgere" nel dettaglio del docente, `getPrenotazioniDaSvolgere` (5.3) |
+
+### 5.1 Schermata iniziale
+
+![Wireframe 1 – Schermata iniziale](../../diagrammi/interfaccia/schermata-1-home.png)
+
+`Home.fxml`, `HomeController`. È la finestra principale: tre pulsanti grandi aprono le tre sezioni con un clic (IU1); da ciascuna sezione ogni funzionalità richiede al massimo altri due clic (NF5). Descrizione completa: [`schermata-1-home.md`](../../diagrammi/interfaccia/schermata-1-home.md).
+
+### 5.2 Scheda Aule
+
+![Wireframe 2 – Scheda Aule](../../diagrammi/interfaccia/schermata-2-aule.png)
+
+`Aule.fxml`, `AuleController`. A sinistra il menu "Cerca per" (Nome, Codice, Capienza minima) con il campo del valore, "Cerca" e "Mostra tutte" (UC5, FI1.9–FI1.11), e la tabella delle aule ordinata per codice (FI1.8, IU2, IU10). A destra il dettaglio dell'aula selezionata con Modifica ed Elimina, l'indicatore "Libera/Occupata adesso" (IU11) e la giornata dell'aula, sfogliabile con le frecce (IU12). "Nuova aula" e "Modifica" trasformano il pannello di destra nel modulo mostrato sotto la schermata; nella modifica il codice non è modificabile (A7). "Elimina" verifica prima le prenotazioni future dell'aula e chiede conferma solo se non ce ne sono, con le stesse finestre della scheda Docenti. Descrizione completa: [`schermata-2-aule.md`](../../diagrammi/interfaccia/schermata-2-aule.md).
+
+### 5.3 Scheda Docenti
+
+![Wireframe 3 – Scheda Docenti](../../diagrammi/interfaccia/schermata-3-docenti.png)
+
+`Docenti.fxml`, `DocentiController`. Stessa struttura della scheda Aule: menu "Cerca per" (Cognome, E-mail) con il campo del valore, "Cerca" e "Mostra tutti" (UC10, FI2.9, FI2.10), tabella in ordine alfabetico (FI2.8), dettaglio con la tabella delle prenotazioni da svolgere (IU13). Sotto la schermata sono disegnati il modulo e le due finestre aperte da "Elimina", nell'ordine di UC8: se il docente ha prenotazioni future, il rifiuto che indica quante sono e le elenca (A8); altrimenti la conferma con il riepilogo (IU5). Le stesse finestre sono usate dalla scheda Aule. Descrizione completa: [`schermata-3-docenti.md`](../../diagrammi/interfaccia/schermata-3-docenti.md).

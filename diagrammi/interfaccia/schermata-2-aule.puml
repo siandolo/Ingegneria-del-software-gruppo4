@@ -1,0 +1,68 @@
+@startsalt schermata-2-aule
+' Wireframe 2: scheda Aule (dalla bozza "scheda aule")
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+
+title Schermata 2 – Scheda Aule (Aule.fxml)
+
+{
+{+
+  { [ <&arrow-left> ] | .  | .  | .  | .  | .  | <size:18><b>Scheda Aule</b></size> }
+  ==
+  {!
+    {
+      { Cerca per | ^Capienza minima^ | "60          " | [Cerca] | [Mostra tutte] }
+      .
+      { [Nuova aula] }
+      .
+      {#
+        <b>Codice ▲ | <b>Nome | <b>Edificio | <b>Piano | <b>Capienza
+        A101 | Aula 101 | Edificio A | 1 | 120
+        A102 | Aula 102 | Edificio A | 1 | 80
+        B001 | Aula Magna | Edificio B | 0 | 300
+        LAB2 | Laboratorio 2 | Edificio C | -1 | 60
+        . | . | . | . | .
+      }
+    } | {
+      <b>Aula selezionata
+      {
+        Codice: | <b>A101 | .  | Piano: | 1
+        Nome: | Aula 101 | .  | Capienza: | 120
+        Edificio: | Edificio A | . | . | .
+      }
+      .
+      { [Modifica] | .  | .  | . | [Elimina] }
+      .
+      { <&media-record> <b>Occupata adesso }
+      .
+      {^"Giornata dell'aula"
+        { [ < ] | .  | mercoledì 03/03/2027 | .  | [ > ] }
+        {#
+          <b>Orario | <b>Tipo | <b>Attività | <b>Docente
+          08:30–10:30 | Lezione | Analisi I | Rossi Mario
+          11:00–13:00 | Esame | Fisica II | Bianchi Anna
+          15:00–16:00 | Seminario | Sicurezza informatica | Verdi Luca
+        }
+      }
+    }
+  }
+}
+.
+<i>Pannello di destra dopo "Nuova aula" o "Modifica"</i>
+{+
+  <b>Nuova aula / Modifica aula
+  {
+    Codice | "A101            " | <i>non modificabile in Modifica (A7)</i>
+    Nome | "Aula 101        " | .
+    Edificio | "Edificio A      " | .
+    Piano | "1               " | .
+    Capienza | "120             " | .
+  }
+  .
+  { [Conferma] | . | [Annulla] }
+}
+}
+@endsalt

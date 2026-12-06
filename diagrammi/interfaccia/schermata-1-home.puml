@@ -1,0 +1,23 @@
+@startsalt schermata-1-home
+' Wireframe 1: schermata iniziale (dalla bozza "scheda di presentazione")
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+
+title Schermata 1 – Schermata iniziale (Home.fxml)
+
+{+
+  {
+    .  | .                               | .  | .                                          | .  | .                               | .
+    .  | .                               | .  | <size:22><b>Prenotazione Aule</b></size>  | .  | .                               | .
+    .  | .                               | .  | .                                          | .  | .                               | .
+    .  | .                               | .  | .                                          | .  | .                               | .
+    .  | [        Docenti        ] | .  | [          Aule          ]| .  | [      Prenotazioni      ]  | .
+    .  | .                               | .  | .                                          | .  | .                               | .
+    .  | .                               | .  | .                                          | .  | .                               | .
+    .  | .                               | .  | .                                          | .  | .                               | .
+  }
+}
+@endsalt
