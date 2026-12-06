@@ -368,3 +368,50 @@ Con questo ordine il congelamento dei dati storici avviene solo quando la modifi
 La precondizione `@pre occorrenza.isRicorrente()` di `eliminaOccorrenzeFuture` è garantita dall'interfaccia: il ramo che porta a questo metodo esiste solo dopo la finestra di scelta, che compare solo per le prenotazioni ricorrenti. In ogni caso `getOccorrenzeFuture` restituisce una lista vuota per una prenotazione singola.
 
 **Requisiti realizzati.** UC17, UC18; FI3.13, FI3.14, FI4.1; IU5, IU8; A9; ED4, ED6.
+
+### 4.6 Avvio e caricamento dell'archivio
+
+![Diagramma di sequenza 6 – Avvio](../../diagrammi/sequenza/sequenza-6-avvio.png)
+
+*Diagramma di sequenza 6 · avvio dell'applicazione*
+
+**Cosa mostra.** La composizione degli oggetti all'avvio e la lettura dell'archivio.
+
+**Flusso normale.**
+
+1. `App.start` crea `ArchivioCsv` sulla cartella dell'archivio e `Segreteria` con l'archivio e l'orologio di sistema.
+2. Chiama `carica()` sulla `Segreteria`, che chiama `carica()` sull'archivio.
+3. `ArchivioCsv` chiama prima `completaSalvataggioInterrotto()`: se trova il marcatore `salvataggio.pronto` completa gli spostamenti rimasti, poi cancella i temporanei orfani e il marcatore (6.6).
+4. Legge `aule.csv` e `docenti.csv`, poi `prenotazioni.csv`: ogni riga è scomposta con `CodificaCsv.scomponiRiga` e trasformata in entità con i costruttori; alle prenotazioni con i campi storici compilati passa una copia del docente con `ripristinaDatiDocenteStorici`. Restituisce un `DatiArchivio`.
+5. La `Segreteria` passa le prenotazioni a `RegistroPrenotazioni.ripristina`, che controlla che non ci siano sovrapposizioni (3.2), e poi aule e docenti agli altri due registri (FI4.2).
+6. `App` crea il `Navigatore` con la segreteria vista come tre interfacce, imposta la richiesta di chiusura della finestra e chiama `mostraHome()`.
+
+**Flussi alternativi.**
+
+- Nessuno dei tre file esiste: `carica()` restituisce `DatiArchivio.vuoto()`; i file verranno creati al primo salvataggio (FI4.3).
+- Prenotazioni sovrapposte: `ripristina` lancia `SovrapposizioneException`, che la `Segreteria` trasforma in `ArchivioException` ("L'archivio contiene prenotazioni sovrapposte"); nessun registro è stato riempito e si prosegue come nel caso seguente.
+- Un file è illeggibile o contiene un errore (6.5): `ArchivioException` con file e numero di riga; la `Segreteria` resta vuota e `App` chiede con `Dialoghi.chiediConferma` se proseguire con un archivio vuoto, avvisando che i file attuali verranno sovrascritti alla prima modifica. Se l'impiegato prosegue si continua dal passo 6; se rifiuta (frammento `break`), l'applicazione si chiude senza creare il `Navigatore` e i file restano intatti (FI4.4).
+
+**Requisiti realizzati.** FI4.2, FI4.3, FI4.4; NF2, NF4, NF11; A7 (ripristino dei dati storici).
+
+### 4.7 Salvataggio dell'archivio
+
+![Diagramma di sequenza 7 – Salvataggio](../../diagrammi/sequenza/sequenza-7-salvataggio.png)
+
+*Diagramma di sequenza 7 · salvataggio automatico*
+
+**Cosa mostra.** Il salvataggio eseguito al termine di ogni operazione che modifica i dati e la segnalazione degli errori. L'operazione d'esempio è l'inserimento di un'aula (UC1); lo schema è lo stesso per tutte le altre.
+
+**Flusso normale.**
+
+1. `salva()` della `Segreteria` crea un `DatiArchivio` con gli elenchi dei tre registri e chiama `salva(dati)` sull'archivio.
+2. `ArchivioCsv` chiama per prima cosa `completaSalvataggioInterrotto()` (passo 0 di 6.6), così un marcatore rimasto da un salvataggio fallito non blocca questo salvataggio e non vengono promossi temporanei parziali; poi crea la cartella se manca e, per ciascuno dei tre file, scrive l'intestazione e una riga per elemento, composta con `CodificaCsv.componiRiga`, in un file `*.csv.tmp`.
+3. Quando i tre temporanei sono completi crea il marcatore vuoto `salvataggio.pronto`.
+4. Sposta i temporanei sui definitivi con `Files.move` e `ATOMIC_MOVE` (se il file system non lo supporta, con `REPLACE_EXISTING`).
+5. Cancella il marcatore; la `Segreteria` registra che non ci sono modifiche non salvate.
+
+**Flussi alternativi.**
+
+- Errore di scrittura in un passo qualsiasi (disco pieno, cartella in sola lettura): i passi successivi all'errore non vengono eseguiti (frammento `break`). L'`IOException` diventa `ArchivioException` con un messaggio leggibile e la causa originale. Se l'errore avviene prima del marcatore, i definitivi sono quelli del salvataggio precedente; se avviene dopo, il passo 0 del caricamento o del salvataggio successivo completa gli spostamenti (NF4). L'eccezione attraversa la `Segreteria`, dove la modifica resta in memoria e viene registrata come non salvata, e arriva al controller, che la mostra con `Dialoghi.mostraErrore` (FI4.5).
+
+**Requisiti realizzati.** FI4.1, FI4.5; NF3, NF4, NF11; A16.
