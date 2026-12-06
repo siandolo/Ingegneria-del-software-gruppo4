@@ -341,3 +341,30 @@ Con questo ordine il congelamento dei dati storici avviene solo quando la modifi
 - Caso difensivo: `eliminaAula` trova comunque prenotazioni future. La `Segreteria` lancia `OperazioneNonConsentitaException` con l'elenco, senza rimuovere nulla, e il controller lo mostra con lo stesso `Dialoghi.mostraPrenotazioni`.
 
 **Requisiti realizzati.** UC3 (e, con lo stesso schema, UC8); FI1.5, FI1.6, FI1.7, FI2.5, FI2.6, FI2.7, FI4.1; IU5; A8; ED6.
+
+### 4.5 Cancellazione di una prenotazione ricorrente
+
+![Diagramma di sequenza 5 – Cancellazione di una prenotazione ricorrente](../../diagrammi/sequenza/sequenza-5-elimina-serie.png)
+
+*Diagramma di sequenza 5 · UC17 e UC18*
+
+**Cosa mostra.** La cancellazione di una prenotazione che fa parte di una serie, con il solo pulsante "Elimina" della scheda Prenotazioni: la scelta tra la sola occorrenza selezionata e tutte le occorrenze future (UC17 2a) e, nel secondo caso, la conferma di UC18 (3.2).
+
+**Flusso normale.**
+
+1. Con una prenotazione selezionata, `PrenotazioniController.onElimina()` verifica con `isRicorrente()` che appartenga a una serie e chiede con `Dialoghi.chiediScelta` se cancellare "Solo questa occorrenza" o "Tutte le occorrenze future".
+2. L'impiegato sceglie "Tutte le occorrenze future": il controller chiama `getOccorrenzeFuture(occorrenza)` sulla `Segreteria`, che ottiene le occorrenze con `occorrenzeDellaSerie(occorrenza.getIdSerie())` e restituisce, ordinate per data, quelle per cui `isFutura(adesso)` è vero (A9, UC18 passo 1).
+3. La lista non è vuota: il controller mostra `Dialoghi.chiediConferma` con il riepilogo ricavato dalla lista, con le date scritte da `FormatoCampi.formattaData` (IU5, UC18 passo 2).
+4. Dopo la conferma chiama `eliminaOccorrenzeFuture(occorrenza)`; la `Segreteria` ripete la selezione partendo da `occorrenza.getIdSerie()` e passa le occorrenze future a `rimuoviTutte`.
+5. Chiama `salva()`; il controller ricarica la tabella.
+
+**Flussi alternativi.**
+
+- Prenotazione singola: non c'è la finestra di scelta; il controller chiede conferma mostrando i dati della prenotazione e chiama `eliminaPrenotazione` (UC17, flusso normale).
+- L'impiegato sceglie "Solo questa occorrenza": conferma con i dati della prenotazione, poi `eliminaPrenotazione`, che la rimuove con `RegistroPrenotazioni.rimuovi` lasciando invariate le altre occorrenze (FI3.13, UC17 2a).
+- La serie non ha occorrenze future (lista vuota): il controller lo segnala con `Dialoghi.mostraInformazione` ("La serie non ha occorrenze future") e non chiama `eliminaOccorrenzeFuture` (UC18 1a).
+- L'impiegato annulla la scelta (`chiediScelta` restituisce -1) o la conferma: nessuna modifica (UC17 3a, UC18 3a).
+
+La precondizione `@pre occorrenza.isRicorrente()` di `eliminaOccorrenzeFuture` è garantita dall'interfaccia: il ramo che porta a questo metodo esiste solo dopo la finestra di scelta, che compare solo per le prenotazioni ricorrenti. In ogni caso `getOccorrenzeFuture` restituisce una lista vuota per una prenotazione singola.
+
+**Requisiti realizzati.** UC17, UC18; FI3.13, FI3.14, FI4.1; IU5, IU8; A9; ED4, ED6.
