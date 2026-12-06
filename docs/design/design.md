@@ -316,3 +316,28 @@ I diagrammi di sequenza descrivono le interazioni che coinvolgono più classi o 
 Con questo ordine il congelamento dei dati storici avviene solo quando la modifica è sicura, e l'impiegato non vede mai effetti parziali.
 
 **Requisiti realizzati.** UC7; FI2.2, FI2.3, FI2.4, FI2.11, FI4.1; IU3; A7, A13.
+
+### 4.4 Cancellazione di un'aula
+
+![Diagramma di sequenza 4 – Cancellazione di un'aula](../../diagrammi/sequenza/sequenza-4-elimina-aula.png)
+
+*Diagramma di sequenza 4 · UC3*
+
+**Cosa mostra.** La cancellazione vincolata di A8 nell'ordine dei passi di UC3: verifica delle prenotazioni future, eventuale rifiuto, conferma, cancellazione. Un'aula con prenotazioni future non si cancella, le prenotazioni passate si cancellano con lei. La cancellazione di un docente (UC8) segue lo stesso schema con `getPrenotazioniFutureDocente`, `perDocente`, `RegistroDocenti.rimuovi` ed `eliminaDocente`.
+
+**Flusso normale.**
+
+1. `AuleController.onElimina()` chiama `getPrenotazioniFutureAula(aula)` sulla `Segreteria`, che ottiene le prenotazioni dell'aula con `perAula(aula)` e restituisce quelle per cui `isFutura(adesso)` è vero (UC3 passo 2).
+2. La lista è vuota: il controller chiede conferma con `Dialoghi.chiediConferma`, indicando l'aula e avvisando che verranno cancellate anche le sue prenotazioni passate o in corso (IU5, UC3 passo 3).
+3. L'impiegato conferma; il controller chiama `eliminaAula(aula)` sulla `Segreteria`.
+4. La `Segreteria` ripete il controllo (3.2): ottiene le prenotazioni con `perAula(aula)` e le divide con `isFutura(adesso)`; una prenotazione in corso non è futura (A9) e va con le passate.
+5. Non ci sono prenotazioni future: chiama `rimuoviTutte(passate)` sul registro delle prenotazioni, poi `RegistroAule.rimuovi(aula)` (FI1.5, FI1.7), poi `salva()`.
+6. Il controller ricarica la tabella e svuota il dettaglio.
+
+**Flussi alternativi.**
+
+- L'aula ha prenotazioni future (passo 1): il controller indica quante e quali sono con `Dialoghi.mostraPrenotazioni` e si ferma, senza chiedere conferma e senza chiamare `eliminaAula` (FI1.6, UC3 2a).
+- L'impiegato annulla: nessuna chiamata ai servizi (UC3 4a).
+- Caso difensivo: `eliminaAula` trova comunque prenotazioni future. La `Segreteria` lancia `OperazioneNonConsentitaException` con l'elenco, senza rimuovere nulla, e il controller lo mostra con lo stesso `Dialoghi.mostraPrenotazioni`.
+
+**Requisiti realizzati.** UC3 (e, con lo stesso schema, UC8); FI1.5, FI1.6, FI1.7, FI2.5, FI2.6, FI2.7, FI4.1; IU5; A8; ED6.

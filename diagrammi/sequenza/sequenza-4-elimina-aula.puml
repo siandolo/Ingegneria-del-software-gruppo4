@@ -1,0 +1,56 @@
+@startuml sequenza-4-elimina-aula
+' Diagramma di sequenza 4: cancellazione di un'aula
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+skinparam actorBorderColor #333333
+skinparam actorBackgroundColor #FFFFFF
+skinparam participantBorderColor #333333
+skinparam participantBackgroundColor #FFFFFF
+skinparam sequenceLifeLineBorderColor #888888
+skinparam sequenceGroupBorderColor #666666
+skinparam sequenceGroupBackgroundColor #F5F5F5
+skinparam sequenceDividerBackgroundColor #EEEEEE
+skinparam sequenceDividerBorderColor #888888
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #888888
+skinparam arrowColor #333333
+hide footbox
+title Sequenza 4 – Cancellazione di un'aula (UC3)
+autonumber
+
+actor Impiegato
+participant "c : AuleController" as c
+participant "s : Segreteria" as s
+participant "rp : RegistroPrenotazioni" as rp
+participant "ra : RegistroAule" as ra
+participant "a : Archivio" as a
+
+Impiegato -> c : clic su "Elimina"
+c -> s : getPrenotazioniFutureAula(aula)
+s -> rp : perAula(aula)
+rp --> s : prenotazioni dell'aula
+s --> c : prenotazioni future
+
+break l'aula ha prenotazioni future (A8, FI1.6, UC3 2a)
+  c --> Impiegato : mostra le prenotazioni future, nessuna modifica
+end
+
+c --> Impiegato : chiede conferma
+Impiegato -> c : risposta
+
+break l'impiegato annulla (UC3 4a)
+  note over c : nessuna modifica
+end
+
+c -> s : eliminaAula(aula)
+s -> s : ricontrolla che non ci siano prenotazioni future (A8)
+s -> rp : rimuoviTutte(passate)
+note right of rp : FI1.7: le prenotazioni passate\ndell'aula vengono cancellate con lei
+s -> ra : rimuovi(aula)
+s -> a : salva(dati)
+s --> c
+c --> Impiegato : aggiorna la tabella
+@enduml
