@@ -19,7 +19,9 @@ public class Aula {
     private final String codice;
     private String nome;
     private String edificio;
-    ///< 0 è il piano terra, i valori negativi sono piani interrati (A12)
+    /**
+     * @brief Piano dell'aula: 0 è il piano terra, i valori negativi sono piani interrati (A12).
+     */
     private int piano;
     private int capienza;
 

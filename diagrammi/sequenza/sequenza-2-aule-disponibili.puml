@@ -1,0 +1,53 @@
+@startuml sequenza-2-aule-disponibili
+' Diagramma di sequenza 2: ricerca delle aule disponibili
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+skinparam actorBorderColor #333333
+skinparam actorBackgroundColor #FFFFFF
+skinparam participantBorderColor #333333
+skinparam participantBackgroundColor #FFFFFF
+skinparam sequenceLifeLineBorderColor #888888
+skinparam sequenceGroupBorderColor #666666
+skinparam sequenceGroupBackgroundColor #F5F5F5
+skinparam sequenceDividerBackgroundColor #EEEEEE
+skinparam sequenceDividerBorderColor #888888
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #888888
+skinparam arrowColor #333333
+hide footbox
+title Sequenza 2 – Ricerca delle aule disponibili (UC11)
+autonumber
+
+actor Impiegato
+participant "c : PrenotazioniController" as c
+participant "s : Segreteria" as s
+participant "ra : RegistroAule" as ra
+participant "rp : RegistroPrenotazioni" as rp
+
+Impiegato -> c : clic su "Cerca"
+c -> c : legge data, orari e capienza minima\n(capienza vuota = nessun filtro)
+
+break un campo non è valido
+  c --> Impiegato : mostra l'errore
+end
+
+c -> s : cercaAuleDisponibili(fascia, capienzaMinima)
+s -> ra : cercaPerCapienzaMinima(capienzaMinima)
+ra --> s : aule candidate
+
+loop per ogni aula candidata
+  s -> rp : isAulaLibera(aula, fascia)
+  rp --> s : libera / occupata
+end
+
+s --> c : aule disponibili
+
+alt nessuna aula disponibile
+  c --> Impiegato : "Nessuna aula disponibile"
+else almeno un'aula
+  c --> Impiegato : mostra le aule con "Prenota quest'aula" (IU9)
+end
+@enduml

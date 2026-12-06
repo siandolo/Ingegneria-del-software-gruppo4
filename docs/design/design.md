@@ -266,3 +266,26 @@ I diagrammi di sequenza descrivono le interazioni che coinvolgono più classi o 
 - Il salvataggio fallisce: le occorrenze sono già in memoria; il controller imposta `inserita` a `true`, mostra l'errore con `Dialoghi.mostraErrore` e chiude la finestra, così la serie non può essere inserita due volte (il resto nel diagramma 7).
 
 **Requisiti realizzati.** UC12, UC14, UC15; FI3.3, FI3.4, FI3.5, FI3.6, FI3.7, FI3.8, FI3.9, FI4.1, FI4.5; ED4; IU3, IU4, IU7; A4, A5, A10.
+
+### 4.2 Ricerca delle aule disponibili
+
+![Diagramma di sequenza 2 – Aule disponibili](../../diagrammi/sequenza/sequenza-2-aule-disponibili.png)
+
+*Diagramma di sequenza 2 · UC11*
+
+**Cosa mostra.** Come la ricerca delle aule libere riusa la stessa regola di sovrapposizione del controllo dei conflitti.
+
+**Flusso normale.**
+
+1. `PrenotazioniController.onCercaDisponibili()` legge la data dal `DatePicker`, converte ora di inizio e ora di fine con `FormatoCampi.leggiOra` e, solo se il campo è compilato, la capienza minima con `FormatoCampi.leggiInteroPositivo`; un campo vuoto non viene letto e vale 0, cioè nessun filtro.
+2. Crea la `FasciaOraria` richiesta e chiama `cercaAuleDisponibili(fascia, capienzaMinima)` sulla `Segreteria`.
+3. La `Segreteria` ottiene da `RegistroAule.cercaPerCapienzaMinima(capienzaMinima)` le aule con capienza sufficiente (tutte, se la capienza minima è 0), già ordinate per codice.
+4. Per ogni aula chiama `RegistroPrenotazioni.isAulaLibera(aula, fascia)`, che scorre le prenotazioni dell'aula e restituisce `false` alla prima per cui `siSovrapponeA` è vero, senza guardare le altre; se non ne trova restituisce `true`.
+5. Il controller mostra le aule libere nella tabella dei risultati.
+
+**Flussi alternativi.**
+
+- Orario non valido, fine non successiva all'inizio o capienza minima che non è un numero intero maggiore di zero: `DatiNonValidiException` da `FormatoCampi` o dal costruttore di `FasciaOraria`, mostrata con `Dialoghi.mostraDatiNonValidi` (UC11 3a).
+- Nessuna aula libera: la tabella vuota mostra il messaggio "Nessuna aula disponibile" (UC11 4a).
+
+**Requisiti realizzati.** UC11; FI3.1; IU3, IU7; A4. Il risultato alimenta IU9 (pulsante "Prenota quest'aula").

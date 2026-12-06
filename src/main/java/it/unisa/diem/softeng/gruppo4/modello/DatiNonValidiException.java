@@ -15,7 +15,9 @@ public class DatiNonValidiException extends RuntimeException {
 
   private static final long serialVersionUID = 1L;
 
-  ///< nome del campo come lo vede l'impiegato, ad esempio "Capienza"
+  /**
+   * @brief Nome del campo come lo vede l'impiegato, ad esempio "Capienza".
+   */
   private final String campo;
 
   /**
