@@ -289,3 +289,30 @@ I diagrammi di sequenza descrivono le interazioni che coinvolgono più classi o 
 - Nessuna aula libera: la tabella vuota mostra il messaggio "Nessuna aula disponibile" (UC11 4a).
 
 **Requisiti realizzati.** UC11; FI3.1; IU3, IU7; A4. Il risultato alimenta IU9 (pulsante "Prenota quest'aula").
+
+### 4.3 Modifica di un docente
+
+![Diagramma di sequenza 3 – Modifica docente](../../diagrammi/sequenza/sequenza-3-modifica-docente.png)
+
+*Diagramma di sequenza 3 · UC7*
+
+**Cosa mostra.** L'ordine delle operazioni che garantisce A7, nell'ordine dei passi di UC7: le prenotazioni passate conservano i dati che il docente aveva, quelle future mostrano i dati nuovi.
+
+**Flusso normale.**
+
+1. `DocentiController.onConferma()`, in modalità modifica, chiama `modificaDocente(docente, email, nome, cognome)` sulla `Segreteria`.
+2. La `Segreteria` crea un `Docente` temporaneo con i nuovi dati: il costruttore li valida e toglie gli spazi iniziali e finali (FI2.3, UC7 passo 4).
+3. Chiama `RegistroDocenti.verificaEmailDisponibile(nuovi.getEmail(), docente)`: l'e-mail ripulita non deve appartenere a un altro docente (FI2.2, UC7 passo 5).
+4. Ottiene le prenotazioni del docente con `RegistroPrenotazioni.perDocente(docente)` e, in un ciclo, chiama `congelaDatiDocente()` su quelle per cui `isFutura(adesso)` è falso; ciascuna salva una copia ottenuta con `Docente.copia()`, se non ne ha già una.
+5. Chiama `docente.modifica(...)` con i dati già verificati, che a questo punto non può fallire (FI2.4). Le prenotazioni future, che fanno riferimento allo stesso oggetto, mostrano i dati nuovi (FI2.11).
+6. Chiama `salva()` (FI4.1); il controller aggiorna tabella e dettaglio.
+
+**Flussi alternativi.**
+
+- Dati non validi: il costruttore del docente temporaneo lancia `DatiNonValidiException` al passo 2, prima di qualunque modifica (UC7 4a).
+- E-mail già usata da un altro docente: `DatiNonValidiException` sul campo "E-mail" al passo 3, anche qui prima di qualunque modifica (UC7 5a).
+- Il salvataggio fallisce: diagramma 7.
+
+Con questo ordine il congelamento dei dati storici avviene solo quando la modifica è sicura, e l'impiegato non vede mai effetti parziali.
+
+**Requisiti realizzati.** UC7; FI2.2, FI2.3, FI2.4, FI2.11, FI4.1; IU3; A7, A13.

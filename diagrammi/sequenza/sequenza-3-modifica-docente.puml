@@ -1,0 +1,60 @@
+@startuml sequenza-3-modifica-docente
+' Diagramma di sequenza 3: modifica dei dati di un docente
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+skinparam actorBorderColor #333333
+skinparam actorBackgroundColor #FFFFFF
+skinparam participantBorderColor #333333
+skinparam participantBackgroundColor #FFFFFF
+skinparam sequenceLifeLineBorderColor #888888
+skinparam sequenceGroupBorderColor #666666
+skinparam sequenceGroupBackgroundColor #F5F5F5
+skinparam sequenceDividerBackgroundColor #EEEEEE
+skinparam sequenceDividerBorderColor #888888
+skinparam noteBackgroundColor #F5F5F5
+skinparam noteBorderColor #888888
+skinparam arrowColor #333333
+hide footbox
+title Sequenza 3 – Modifica di un docente (UC7)
+autonumber
+
+actor Impiegato
+participant "c : DocentiController" as c
+participant "s : Segreteria" as s
+participant "rd : RegistroDocenti" as rd
+participant "rp : RegistroPrenotazioni" as rp
+participant "a : Archivio" as a
+
+Impiegato -> c : clic su "Conferma"
+c -> s : modificaDocente(d, email, nome, cognome)
+s -> s : valida i nuovi dati
+
+break un dato non è valido (FI2.3, UC7 4a)
+  s --> c : <<throw>> DatiNonValidiException
+  c --> Impiegato : mostra l'errore
+end
+
+s -> rd : verificaEmailDisponibile(email, d)
+
+break e-mail già usata da un altro docente\n(FI2.2, UC7 5a)
+  rd --> s : <<throw>> DatiNonValidiException
+  s --> c : <<throw>> DatiNonValidiException
+  c --> Impiegato : mostra l'errore
+end
+
+s -> rp : perDocente(d)
+rp --> s : prenotazioni del docente
+
+loop per ogni prenotazione già iniziata o svolta
+  s -> s : congela nella prenotazione\ni dati attuali del docente
+end
+
+s -> s : modifica i dati di d
+note right of s : le prenotazioni future mostrano\nsubito i nuovi dati (FI2.11)
+s -> a : salva(dati)
+s --> c
+c --> Impiegato : mostra il docente aggiornato
+@enduml
