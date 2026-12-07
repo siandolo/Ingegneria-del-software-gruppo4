@@ -1,0 +1,57 @@
+@startsalt schermata-4-prenotazioni
+' Wireframe 4: scheda Prenotazioni
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+
+title Schermata 4 – Scheda Prenotazioni (Prenotazioni.fxml)
+
+{
+  {+
+    { [ <&arrow-left> ] | .  | .  | .  | .  | .  | <size:18><b>Scheda Prenotazioni</b></size> }
+    ==
+    {^"Cerca aule disponibili"
+      { Data | "03/03/2027 " | [<&calendar>] | .  | Ora inizio | "09:00" | Ora fine | "11:00" | .  | Capienza minima | "50  " | .  | [Cerca] }
+      {#
+        <b>Codice ▲ | <b>Nome | <b>Edificio | <b>Piano | <b>Capienza
+        A102 | Aula 102 | Edificio A | 1 | 80
+        B001 | Aula Magna | Edificio B | 0 | 300
+        LAB2 | Laboratorio 2 | Edificio C | -1 | 60
+      }
+      { [Prenota quest'aula] | <i>apre la finestra Nuova prenotazione con aula, data e orari già compilati</i> }
+    }
+    .
+    { Aula | ^Tutte                 ^ | .  | .  | Docente | ^Tutti                       ^ }
+    .
+    {#
+      <b>Data ▲ | <b>Orario | <b>Aula | <b>Docente | <b>Tipo | <b>Attività | <b>Serie
+      <b>03/03/2027 | <b>08:30–10:30 | <b>A101 – Aula 101 | <b>Rossi Mario | <b>Lezione | <b>Analisi I | <b>↻
+      03/03/2027 | 11:00–13:00 | A101 – Aula 101 | Bianchi Anna | Esame | Fisica II | .
+      03/03/2027 | 15:00–16:00 | A101 – Aula 101 | Verdi Luca | Seminario | Sicurezza informatica | .
+      04/03/2027 | 09:00–11:00 | B001 – Aula Magna | Esposito Carlo | Lezione | Reti di calcolatori | ↻
+      10/03/2027 | 08:30–10:30 | A101 – Aula 101 | Rossi Mario | Lezione | Analisi I | ↻
+      . | . | . | . | . | . | .
+    }
+    .
+    { [Nuova prenotazione] | .  | [Elimina] | <i>selezionata: 03/03/2027 08:30–10:30, Analisi I (↻)</i> }
+  }
+  .
+  {
+    <i>1. "Elimina" su una prenotazione ricorrente (UC17 2a)</i> | .  | <i>2. Dopo "Tutte le occorrenze future" (UC18)</i>
+    {+
+      <b>Elimina prenotazione</b>
+      Analisi I – 03/03/2027 08:30–10:30, A101 – Aula 101, Rossi Mario
+      La prenotazione fa parte di una serie. Cosa vuoi cancellare?
+      { [Solo questa occorrenza] | [Tutte le occorrenze future] | [Annulla] }
+    } | . | {+
+      <b>Elimina occorrenze future</b>
+      Saranno cancellate 13 occorrenze future della serie "Analisi I",
+      dalla prima del 03/03/2027 all'ultima del 26/05/2027.
+      Le occorrenze già iniziate o svolte restano in archivio.
+      { [OK] | [Annulla] }
+    }
+  }
+}
+@endsalt

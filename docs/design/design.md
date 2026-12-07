@@ -453,3 +453,15 @@ L'interfaccia parte dalle bozze a mano delle schermate iniziale, Aule e Docenti;
 ![Wireframe 3 – Scheda Docenti](../../diagrammi/interfaccia/schermata-3-docenti.png)
 
 `Docenti.fxml`, `DocentiController`. Stessa struttura della scheda Aule: menu "Cerca per" (Cognome, E-mail) con il campo del valore, "Cerca" e "Mostra tutti" (UC10, FI2.9, FI2.10), tabella in ordine alfabetico (FI2.8), dettaglio con la tabella delle prenotazioni da svolgere (IU13). Sotto la schermata sono disegnati il modulo e le due finestre aperte da "Elimina", nell'ordine di UC8: se il docente ha prenotazioni future, il rifiuto che indica quante sono e le elenca (A8); altrimenti la conferma con il riepilogo (IU5). Le stesse finestre sono usate dalla scheda Aule. Descrizione completa: [`schermata-3-docenti.md`](../../diagrammi/interfaccia/schermata-3-docenti.md).
+
+### 5.4 Scheda Prenotazioni
+
+![Wireframe 4 – Scheda Prenotazioni](../../diagrammi/interfaccia/schermata-4-prenotazioni.png)
+
+`Prenotazioni.fxml`, `PrenotazioniController`. In alto il riquadro "Cerca aule disponibili" con data, orari, capienza minima e tabella dei risultati, da cui "Prenota quest'aula" apre la finestra di inserimento già compilata (FI3.1, IU9). Sotto, i filtri per aula o per docente e la tabella delle prenotazioni in ordine di data e ora, con la colonna "Serie" (FI3.10–FI3.12, IU8). In fondo i pulsanti "Nuova prenotazione" ed "Elimina". Per una prenotazione ricorrente "Elimina" apre la finestra di scelta tra "Solo questa occorrenza" e "Tutte le occorrenze future"; la seconda porta alla conferma di UC18 (UC17, UC18). I due filtri non si combinano: scegliere un'aula riporta il docente su "Tutti" e viceversa, perché FI3.11 e FI3.12 chiedono le prenotazioni di un'aula oppure di un docente. Le due finestre sono disegnate sotto la schermata. Descrizione completa: [`schermata-4-prenotazioni.md`](../../diagrammi/interfaccia/schermata-4-prenotazioni.md).
+
+### 5.5 Finestra Nuova prenotazione
+
+![Wireframe 5 – Finestra Nuova prenotazione](../../diagrammi/interfaccia/schermata-5-nuova-prenotazione.png)
+
+`NuovaPrenotazione.fxml`, `NuovaPrenotazioneController`. Finestra modale con aula e docente scelti da elenchi (IU6), tipo di attività, denominazione, data con selettore di calendario e orari hh:mm (IU7), casella "Ripeti ogni settimana" che abilita "Ripeti fino al" (FI3.3). Se la prenotazione o la serie è rifiutata per sovrapposizione, la seconda finestra elenca le prenotazioni in conflitto (IU4). Descrizione completa: [`schermata-5-nuova-prenotazione.md`](../../diagrammi/interfaccia/schermata-5-nuova-prenotazione.md).

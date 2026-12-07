@@ -1,0 +1,43 @@
+@startsalt schermata-5-nuova-prenotazione
+' Wireframe 5: finestra modale Nuova prenotazione
+skinparam shadowing false
+skinparam dpi 150
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 13
+skinparam titleFontSize 16
+
+title Schermata 5 – Finestra Nuova prenotazione (NuovaPrenotazione.fxml)
+
+{
+{+
+  <size:16><b>Nuova prenotazione</b></size>
+  ==
+  {
+    Aula | ^A102 – Aula 102                        ^
+    Docente | ^Esposito Carlo (c.esposito@unisa.it)       ^
+    Tipo di attività | ^Lezione                                ^
+    Denominazione | "Reti di calcolatori – esercitazioni"
+    Data | { "03/03/2027        " | [<&calendar>] }
+    Ora inizio | "09:00" 
+    Ora fine | "11:00"
+    . | .
+    . | [X] Ripeti ogni settimana
+    Ripeti fino al | { "02/06/2027        " | [<&calendar>] }
+  }
+  .
+  { .  | .  | .  | [Conferma] | [Annulla] }
+}
+.
+<i>Finestra mostrata se la prenotazione viene rifiutata per sovrapposizione</i>
+{+
+  <b>Prenotazione non inserita: sovrapposizioni</b>
+  La serie non è stata inserita: 2 date sono in conflitto con prenotazioni esistenti.
+  {#
+    <b>Data | <b>Orario | <b>Aula | <b>Docente | <b>Attività
+    17/03/2027 | 10:00–12:00 | A102 – Aula 102 | Bianchi Anna | Esame – Fisica II
+    14/04/2027 | 10:00–12:00 | B001 – Aula Magna | Esposito Carlo | Seminario – Reti 5G
+  }
+  { [OK] }
+}
+}
+@endsalt
