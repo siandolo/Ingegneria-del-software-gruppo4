@@ -570,3 +570,189 @@ All'inizio di ogni caricamento e di ogni salvataggio, `completaSalvataggioInterr
 - poi cancella i file `*.csv.tmp` rimasti senza marcatore (la scrittura si è interrotta al passo 2, e i definitivi sono ancora quelli del salvataggio precedente, coerenti tra loro) e il marcatore.
 
 Così dopo un'interruzione in qualunque punto l'archivio torna sempre a uno stato completo e coerente: quello precedente oppure quello nuovo, mai un misto dei due (NF4). Poiché il salvataggio avviene prima che il metodo di servizio restituisca il controllo all'interfaccia, una modifica confermata è già su disco quando l'impiegato vede il risultato (NF3). Se il salvataggio fallisce per un errore del disco, la modifica resta in memoria e il salvataggio successivo, dopo un'altra modifica o alla chiusura della finestra, riscrive l'intero archivio (3.2).
+
+## 7. Scelte progettuali
+
+### 7.1 Coesione
+
+Livelli usati, dal più alto al più basso: funzionale > sequenziale > comunicazionale > procedurale > temporale > logica > coincidentale.
+
+| Classe | Livello | Motivazione |
+|---|---|---|
+| `TipoAttivita` | Funzionale | Rappresenta solo l'insieme dei tipi ammessi e la loro etichetta |
+| `DatiNonValidiException` | Funzionale | Trasporta solo il campo errato e il vincolo violato |
+| `Aula` | Funzionale | Tutti i metodi servono a rappresentare un'aula e a mantenerne valide le invarianti; i confronti `haCodice` e `nomeContiene` riguardano i suoi dati |
+| `Docente` | Funzionale | Come `Aula`; anche `isEmailValida` e `ORDINE_ALFABETICO`, pur statici, descrivono regole del docente e stanno con i dati a cui si applicano |
+| `FasciaOraria` | Funzionale | Ogni operazione riguarda un intervallo di tempo: confronto, sovrapposizione, appartenenza, spostamento |
+| `Prenotazione` | Funzionale | Tutti i metodi rispondono a domande su una singola prenotazione (è futura? è conclusa? è in conflitto? appartiene a una serie? quali dati del docente mostrare?) |
+| `SovrapposizioneException`, `OperazioneNonConsentitaException`, `ArchivioException` | Funzionale | Ciascuna rappresenta un solo tipo di rifiuto o errore, con i dati per descriverlo |
+| `DatiArchivio` | Comunicazionale | Raggruppa tre liste che non hanno operazioni comuni ma viaggiano sempre insieme tra `Segreteria` e `Archivio` |
+| `Archivio` | Funzionale | Due operazioni simmetriche sullo stesso compito: conservare l'archivio |
+| `RegistroAule`, `RegistroDocenti`, `RegistroPrenotazioni` | Funzionale | Ognuno gestisce un solo elenco e i vincoli che riguardano solo quell'elenco |
+| `GestioneAule`, `GestioneDocenti`, `GestionePrenotazioni` | Funzionale | Ognuna raccoglie le operazioni di una sola area dei requisiti (FI1, FI2, FI3) |
+| `Segreteria` | Comunicazionale | Le operazioni delle tre interfacce sono legate dal fatto di lavorare sugli stessi registri, sullo stesso archivio e sullo stesso orologio. È la classe meno coesa del modello e lo è per scelta: tiene insieme le regole che attraversano più elenchi. La coesione bassa è contenuta perché ogni metodo delega ai registri il lavoro sul singolo elenco e perché i client la vedono attraverso tre interfacce coese |
+| `CodificaCsv` | Funzionale | Due operazioni inverse sullo stesso formato di riga |
+| `ArchivioCsv` | Funzionale | Conserva l'archivio in CSV; internamente i metodi privati formano catene sequenziali (`leggiAule` e `leggiDocenti` producono gli elenchi con cui `leggiPrenotazioni` ricollega le prenotazioni; `scriviTemporaneo` precede `sostituisci`) |
+| `Navigatore` | Funzionale | Tutti i metodi servono a mostrare una schermata e a preparare il suo controller |
+| `HomeController` | Funzionale | Tre gestori, tutti di navigazione |
+| `AuleController`, `DocentiController` | Comunicazionale | I gestori (ricerca, inserimento, modifica, cancellazione, giornata) operano sugli stessi campi della schermata e sull'aula o il docente selezionato |
+| `PrenotazioniController` | Comunicazionale | I due riquadri della schermata (aule disponibili ed elenco) condividono gli stessi servizi e lo stesso stato della scheda |
+| `NuovaPrenotazioneController` | Funzionale | Un solo compito: raccogliere i dati di una prenotazione e inserirla |
+| `Dialoghi` | Logica | Metodi indipendenti della stessa categoria (finestre di avviso), scelti dal chiamante. Il livello è accettato consapevolmente: la classe non ha stato, quindi non introduce accoppiamento, e dà un solo punto per l'aspetto e i testi delle finestre (DRY) |
+| `FormatoCampi` | Logica | Conversioni indipendenti tra testi dei campi e valori. Stesso ragionamento di `Dialoghi`: nessuno stato, messaggi d'errore uniformi in un solo punto, testabile senza JavaFX |
+| `App` | Temporale | Raccoglie ciò che si fa all'avvio (creazione degli oggetti, caricamento, gestione dell'archivio danneggiato, prima schermata) e alla chiusura (salvataggio delle modifiche rimaste in memoria). È il livello tipico del punto di composizione, che non contiene altra logica |
+
+Le classi con coesione inferiore a quella funzionale sono poche e hanno un motivo preciso: la `Segreteria` coordina, i controller seguono la struttura di una schermata, le classi di utilità raccolgono operazioni senza stato, `App` è il punto di avvio. Nessuna classe ha coesione coincidentale.
+
+### 7.2 Accoppiamento
+
+Livelli usati, dal più forte al più debole: per contenuti > per aree comuni > per controllo > per timbro > per dati (> nessun accoppiamento).
+
+| Dipendenza | Livello | Motivazione |
+|---|---|---|
+| `AuleController` → `GestioneAule` (`inserisciAula`, `modificaAula`, `eliminaAula`, ricerche) | Per dati / per timbro | Per l'inserimento e le ricerche passano solo testi e interi letti dai campi; per modifica e cancellazione passa l'oggetto `Aula` selezionato, di cui il servizio usa l'identità |
+| `DocentiController` → `GestioneDocenti` | Per dati / per timbro | Come sopra: stringhe per inserimento, modifica e ricerche, l'oggetto `Docente` per identificare quello da modificare o cancellare |
+| `PrenotazioniController`, `NuovaPrenotazioneController` → `GestionePrenotazioni` | Per timbro | Passano oggetti del dominio (`Aula`, `Docente`, `FasciaOraria`, `TipoAttivita`, `Prenotazione`) già costruiti; i servizi usano solo i membri che servono (per esempio solo `getIdSerie()` dell'occorrenza in `eliminaOccorrenzeFuture`) |
+| Controller → `FormatoCampi` | Per dati | Passano il testo del campo e il nome del campo, ricevono un `int` o un `LocalTime` |
+| Controller → `Dialoghi` | Per dati / per timbro | Titolo e messaggio come stringhe; l'eccezione `DatiNonValidiException` o la lista di prenotazioni da mostrare; per `chiediScelta` la lista dei testi delle opzioni, con l'indice scelto come risultato |
+| Controller → `Navigatore` | Per dati / per timbro | `mostraHome()` senza parametri; `apriNuovaPrenotazione(aula, fascia)` con due oggetti e un `boolean` di ritorno |
+| `Navigatore` → controller | Per timbro | Passa nel costruttore le interfacce di servizio e sé stesso |
+| `Segreteria` → `RegistroAule`, `RegistroDocenti` | Per dati / per timbro | Un testo o un intero per ciascuna ricerca; entità per aggiunta e rimozione |
+| `Segreteria` → `RegistroPrenotazioni` | Per timbro | Liste di prenotazioni, aule, docenti, fasce |
+| `Segreteria` → `Archivio` | Per timbro | Un solo oggetto `DatiArchivio` in ciascuna direzione |
+| `Segreteria` → `Clock` | Per dati | Usa solo l'istante corrente |
+| `ArchivioCsv` → `CodificaCsv` | Per dati | Liste di stringhe e stringhe |
+| `ArchivioCsv` → entità del modello | Per dati | Chiama i costruttori con valori elementari e legge i getter |
+| `Prenotazione` → `Aula`, `Docente`, `FasciaOraria` | Per timbro | Tiene i riferimenti ma usa solo pochi membri: `confliggeCon` usa `siSovrapponeA` e l'identità degli oggetti, `congelaDatiDocente` usa `copia()` |
+| `RegistroPrenotazioni` → `Prenotazione` | Per timbro | Usa `confliggeCon`, `getAula`, `getDocente`, `getFascia`, `appartieneAllaSerie` |
+| `App` → `ArchivioCsv`, `Segreteria`, `Navigatore` | Per dati / per timbro | Una `Path`, un `Clock`, lo `Stage` e la segreteria vista come tre interfacce; alla chiusura `haModificheNonSalvate()` e `salva()` |
+
+Le forme più forti sono assenti per costruzione:
+
+- **Per contenuti.** Tutti i campi sono privati e ogni modifica di stato passa per un metodo che verifica le invarianti (`Aula.modifica`, `Docente.modifica`, `congelaDatiDocente`). `DatiArchivio` copia le liste ricevute e restituisce liste non modificabili: impedisce di cambiare la composizione delle liste dopo lo scambio, mentre le entità contenute restano condivise e si modificano solo con i loro metodi. Le eccezioni portano copie degli elenchi.
+- **Per aree comuni.** Non esistono variabili globali, campi statici modificabili o singleton. I membri statici sono solo costanti immutabili, per esempio `Docente.ORDINE_ALFABETICO`, `CodificaCsv.SEPARATORE`, i nomi dei file di `ArchivioCsv`, `App.CARTELLA_ARCHIVIO` e i nomi dei file FXML nel `Navigatore`. Anche l'istante corrente, che di solito si legge da una fonte globale, arriva alla `Segreteria` come `Clock` iniettato.
+- **Per controllo.** Nessun metodo, nemmeno privato, riceve un indicatore che ne cambia il comportamento. Dove l'operazione ha due varianti ci sono due metodi distinti: `inserisciPrenotazione` e `inserisciPrenotazioneRicorrente` invece di un parametro `boolean ricorrente`; `eliminaPrenotazione` ed `eliminaOccorrenzeFuture` invece di un parametro "solo questa / tutta la serie". La scelta tra le varianti è fatta da `NuovaPrenotazioneController` e da `PrenotazioniController`, dove si trova l'informazione (la casella "Ripeti ogni settimana", l'opzione scelta nella finestra di `Dialoghi.chiediScelta`). L'indice restituito da `chiediScelta` è un dato prodotto dall'impiegato, che il controller usa per decidere quale metodo di servizio chiamare: non è un indicatore passato a un altro modulo per guidarne il comportamento. Allo stesso modo le ricerche hanno un metodo per criterio (`cercaAulePerNome`, `cercaAulaPerCodice`, `cercaAulePerCapienza`, `cercaDocentiPerCognome`, `cercaDocentePerEmail`) invece di un parametro che sceglie il criterio: la scelta la fa il controller, in base al menu "Cerca per". Nei controller il passaggio tra dettaglio e modulo usa due metodi privati, `apriModulo()` e `chiudiModulo()`, invece di un metodo con un parametro `boolean`.
+
+### 7.3 Principi di buona progettazione
+
+#### Singola responsabilità
+
+Ogni classe ha un solo motivo per cambiare.
+
+- `FasciaOraria` cambia solo se cambia la regola del tempo (per esempio fasce che superano la mezzanotte, oggi escluse da A4).
+- `CodificaCsv` cambia solo se cambia la sintassi della riga; `ArchivioCsv` solo se cambiano le colonne o l'organizzazione dei file.
+- `RegistroDocenti` cambia se cambiano unicità, ricerca o ordinamento dei docenti, non se cambia la regola delle cancellazioni (che sta nella `Segreteria`).
+- `Dialoghi` cambia solo se cambia l'aspetto delle finestre di avviso; `FormatoCampi` solo se cambiano i formati di inserimento.
+- I controller cambiano solo se cambia la loro schermata.
+
+#### Aperto/chiuso
+
+Le parti più soggette a cambiare sono aperte all'estensione senza modificare il codice che le usa.
+
+- **Formato dell'archivio.** Un formato diverso (JSON, database locale) si aggiunge con una nuova classe che implementa `Archivio`; `Segreteria` e controller restano invariati, e cambia solo la riga di `App` che sceglie l'implementazione.
+- **Tipi di attività.** Un nuovo tipo si aggiunge come costante di `TipoAttivita`: la `ComboBox` della finestra di inserimento si popola con `TipoAttivita.values()` e il file salva il nome della costante, quindi né l'interfaccia né l'archivio cambiano.
+- **Ordinamenti.** L'ordine dei docenti è un `Comparator` (`ORDINE_ALFABETICO`) e quello delle prenotazioni deriva da `FasciaOraria.compareTo`: le tabelle e i registri li usano senza conoscerne i criteri.
+
+Non abbiamo cercato l'apertura ovunque: un nuovo criterio di ricerca delle aule richiede un nuovo metodo in `RegistroAule` e `GestioneAule` e una voce nel menu "Cerca per". Con i criteri fissati dai requisiti, un meccanismo generico di filtri sarebbe stato codice senza un uso (YAGNI).
+
+#### Sostituzione di Liskov
+
+Nel dominio non c'è ereditarietà tra classi: le relazioni sono associazioni.
+
+- Una prenotazione ricorrente non è una sottoclasse di `Prenotazione`: è una `Prenotazione` con `idSerie` e `fineSerie` valorizzati. Una sottoclasse `OccorrenzaSerie` avrebbe costretto tabelle, filtri, controllo dei conflitti e archivio a distinguere i due tipi con `instanceof`, mentre tutte queste operazioni trattano singole e occorrenze allo stesso modo; l'unica differenza, la possibilità di cancellare la serie, è espressa da `isRicorrente()`.
+- I dati storici del docente non sono una sottoclasse "docente storico": sono un secondo oggetto `Docente`, ottenuto con `copia()` e associato con molteplicità 0..1.
+
+Le ereditarietà presenti rispettano il principio: le tre eccezioni controllate estendono `Exception` e `DatiNonValidiException` estende `RuntimeException` senza cambiarne il comportamento. Le realizzazioni di interfacce rispettano i contratti documentati: `ArchivioCsv` e l'archivio finto previsto per i test devono entrambi restituire dati vuoti se l'archivio non esiste e lanciare `ArchivioException` se è danneggiato, così la `Segreteria` funziona allo stesso modo con l'uno o con l'altro.
+
+#### Segregazione delle interfacce
+
+Le tre interfacce della `Segreteria` contano 27 operazioni (7 in `GestioneAule`, 6 in `GestioneDocenti`, 14 in `GestionePrenotazioni`), ma nessun client le usa tutte. Le tre interfacce le dividono per area, e ogni controller dipende solo da quelle che usa:
+
+| Controller | `GestioneAule` | `GestioneDocenti` | `GestionePrenotazioni` |
+|---|---|---|---|
+| `HomeController` | | | |
+| `AuleController` | sì | | sì (stato e giornata dell'aula) |
+| `DocentiController` | | sì | sì (prenotazioni da svolgere) |
+| `PrenotazioniController` | sì (filtro per aula) | sì (filtro per docente) | sì |
+| `NuovaPrenotazioneController` | sì (elenco delle aule) | sì (elenco dei docenti) | sì |
+
+Una modifica a un metodo di `GestioneDocenti` non riguarda `AuleController`, e `DocentiController` non può chiamare per errore `eliminaAula`. Per lo stesso motivo il package `persistenza` vede di `servizi` solo `Archivio`, `DatiArchivio` e `ArchivioException`.
+
+#### Inversione della dipendenza
+
+I moduli di alto livello dipendono da astrazioni, non da dettagli. Il principio è applicato nei punti descritti in 2.3 e 2.4: la `Segreteria` usa `Archivio` e `Clock`, i controller e il `Navigatore` usano le interfacce `Gestione…`, `App` è l'unico punto che collega le astrazioni alle classi concrete.
+
+L'astrazione `Archivio` interrompe la catena di dipendenze controller → logica → file: senza di essa, una modifica al formato CSV potrebbe richiedere di ricompilare e ritestare la logica e, attraverso questa, l'interfaccia grafica.
+
+#### KISS
+
+- I dati stanno in memoria in liste ordinate, scorse in modo lineare. Con le dimensioni di A14 il controllo di una serie di 52 occorrenze su 20.000 prenotazioni richiede circa un milione di confronti tra fasce, un numero che si stima ben al di sotto del secondo richiesto da NF1; strutture indicizzate per data o per aula non sono necessarie.
+- L'archivio è riscritto per intero a ogni modifica: niente aggiornamenti parziali dei file, niente registro delle modifiche.
+- La serie non è un oggetto: le occorrenze condividono un identificativo, e ED4 non chiede altro.
+- Le tabelle si ricaricano dopo ogni operazione invece di osservare i registri.
+
+#### DRY
+
+- La regola della sovrapposizione è scritta solo in `FasciaOraria.siSovrapponeA` ed è usata da `confliggeCon` (FI3.7, FI3.8) e da `isAulaLibera` (FI3.1).
+- Le regole di validità dei dati sono scritte solo nei costruttori e nei metodi di modifica delle entità, e valgono sia per i dati inseriti dall'impiegato sia per quelli letti dal file.
+- L'inserimento singolo e quello ricorrente usano lo stesso `RegistroPrenotazioni.aggiungi`.
+- Le cancellazioni di aule e docenti condividono la stessa logica nella `Segreteria`: il metodo privato `soloFuture` seleziona le prenotazioni future e serve sia alle letture che precedono la conferma (`getPrenotazioniFutureAula`, `getPrenotazioniFutureDocente`, `getOccorrenzeFuture`) sia ai ricontrolli di `eliminaAula`, `eliminaDocente` ed `eliminaOccorrenzeFuture` (3.2).
+- La regola "capienza maggiore di zero" è solo in `Aula` (3.4).
+- Il controllo dei conflitti usa sempre `Prenotazione.confliggeCon`, sia negli inserimenti sia nel caricamento (`RegistroPrenotazioni.ripristina`).
+- Le finestre di avviso sono tutte in `Dialoghi`, le conversioni dei campi tutte in `FormatoCampi`, il quoting CSV tutto in `CodificaCsv`, l'ordine dei docenti tutto in `Docente.ORDINE_ALFABETICO`.
+- Le schede Aule e Docenti hanno controller distinti ma la stessa struttura e gli stessi nomi di gestori (`onCerca`, `onNuovo`, `onModifica`, `onConferma`, `onAnnulla`, `onElimina`, `onIndietro`); non abbiamo estratto una superclasse comune perché le parti condivise sono pochi gestori di una riga, mentre campi, tabelle e servizi sono diversi.
+
+#### YAGNI
+
+Abbiamo escluso ciò che i requisiti non chiedono: modifica diretta delle prenotazioni (A6), utenti e autenticazione (A1), accesso concorrente all'archivio (NF14), notifiche ai docenti, pattern Observer, DAO per entità, singleton, gerarchie di entità, filtri generici o combinabili. Ognuna di queste aggiunte avrebbe aumentato classi e dipendenze senza realizzare un requisito. Le funzioni del dettaglio di aule e docenti (stato attuale, giornata dell'aula, prenotazioni da svolgere) non fanno eccezione: sono i requisiti IU11–IU13, e ciascuna è realizzata da un solo metodo di lettura di `GestionePrenotazioni`.
+
+#### Separazione delle preoccupazioni
+
+Ogni preoccupazione ha il suo posto: le regole dei dati nel `modello`, le regole tra più entità e il salvataggio automatico nei `servizi`, il formato del file nella `persistenza`, l'aspetto e il flusso delle schermate nell'`interfaccia` (FXML per la disposizione, controller per gli eventi). Il tempo è una preoccupazione separata, gestita con il `Clock`; la conversione dei testi è separata dalla logica dei controller in `FormatoCampi`.
+
+#### Ortogonalità
+
+Le modifiche in un'area non si propagano nelle altre:
+
+- cambiare il formato dei file tocca solo `persistenza`;
+- cambiare la disposizione di una schermata tocca solo il suo FXML e, se cambiano i campi, il suo controller;
+- cambiare quali prenotazioni contano come future nelle cancellazioni (A8, A9) tocca solo la `Segreteria`: i controller ricevono le liste già selezionate da `getPrenotazioniFutureAula`, `getPrenotazioniFutureDocente` e `getOccorrenzeFuture`.
+
+Il limite è l'aggiunta di un dato a un'entità: un nuovo attributo dell'aula richiede di modificare `Aula`, le colonne di `ArchivioCsv` e la scheda Aule. È inevitabile, perché il dato attraversa per natura tutti gli strati.
+
+#### Minima sorpresa
+
+- I nomi di classi e metodi usano il vocabolario dei requisiti e del glossario: `FasciaOraria`, `Prenotazione`, `isFutura`, `occorrenzeDellaSerie`, `eliminaOccorrenzeFuture`.
+- I metodi booleani iniziano con `is`, `ha` o un verbo di domanda (`siSovrapponeA`, `confliggeCon`, `contiene`).
+- Le operazioni con più modifiche sono "tutto o niente": `Aula.modifica` e `Docente.modifica` non cambiano nulla se un dato non è valido, `RegistroPrenotazioni.aggiungi` non inserisce nulla se c'è un conflitto, `eliminaAula` non rimuove nulla se ci sono prenotazioni future.
+- I confronti di codici, e-mail e nomi non distinguono maiuscole e minuscole ovunque, come stabilito da A3, FI1.2 e FI2.2; codici ed e-mail sono confrontati senza gli spazi iniziali e finali.
+- `getDocente()` e `getDatiDocente()` sono due metodi diversi con significati diversi (docente responsabile in elenco, dati da mostrare); la differenza è documentata in entrambi e i controller usano sempre `getDatiDocente()` per la visualizzazione.
+- Nell'interfaccia ogni scheda ha la stessa intestazione e la stessa posizione dei pulsanti, e "Conferma"/"Annulla" hanno lo stesso significato in tutti i moduli.
+- Nella scheda Prenotazioni c'è un solo pulsante "Elimina", come in UC17: la domanda tra la sola occorrenza e tutte le occorrenze future compare solo per le prenotazioni ricorrenti. Le cancellazioni di aule e docenti seguono l'ordine dei casi d'uso (3.2).
+
+#### Robustezza
+
+- Le entità rifiutano i dati non validi nei costruttori: nessuna aula, docente, fascia o prenotazione che viola le proprie invarianti entra nel sistema, nemmeno da un file modificato a mano. Anche l'assenza di sovrapposizioni tra prenotazioni è verificata sia negli inserimenti sia al caricamento (3.2).
+- Le operazioni composte sono atomiche in memoria (tutto o niente, vedi sopra).
+- Un archivio danneggiato non viene corretto né sovrascritto senza conferma (FI4.4). Un salvataggio fallito non perde la modifica in memoria, è segnalato e viene ripetuto dal salvataggio successivo o alla chiusura della finestra (FI4.5). Il salvataggio passa per file temporanei e per il marcatore `salvataggio.pronto`, così un'interruzione lascia sempre un archivio completo e coerente (NF4); i resti di un salvataggio fallito sono sistemati all'inizio del caricamento o del salvataggio successivo.
+- I controller catturano tutte le eccezioni previste e le mostrano con un messaggio comprensibile: l'impiegato non vede mai uno stack trace.
+- Le precondizioni che l'interfaccia garantisce (per esempio `occorrenza.isRicorrente()` per `eliminaOccorrenzeFuture`) sono documentate con `@pre` e rispettate dall'interfaccia, che offre la cancellazione delle occorrenze future solo per le prenotazioni ricorrenti.
+- Le regole che l'interfaccia anticipa per seguire i casi d'uso restano garantite dalla logica (3.2).
+
+### 7.4 Alternative valutate e scartate
+
+| Alternativa | Motivo per cui è stata scartata |
+|---|---|
+| **Serializzazione binaria** degli oggetti (`ObjectOutputStream`) invece del CSV | Il formato dipende dalla struttura delle classi: aggiungere un campo renderebbe illeggibili gli archivi esistenti. Le classi del modello dovrebbero implementare `Serializable`, legando il dominio alla persistenza. Il file non sarebbe leggibile né correggibile a mano, mentre i CSV si aprono con un foglio di calcolo e i messaggi di errore indicano file e riga. |
+| **Un solo file CSV** con una colonna che indica il tipo di riga | Righe con numero di colonne diverso nello stesso file, intestazione non significativa, impossibilità di aprirlo utilmente con un foglio di calcolo. Tre file rispecchiano le tre entità, ciascuno con la sua intestazione. L'unico vantaggio, la scrittura dell'intero archivio in un solo spostamento, si ottiene anche con tre file grazie al marcatore `salvataggio.pronto` (6.6). |
+| **Database locale** (per esempio SQLite) | Aggiunge una dipendenza esterna e uno strato di mappatura per una quantità di dati (A14) che sta comodamente in memoria. NF11 chiede un file locale, e il CSV è sufficiente. |
+| **Controller unico** per tutta l'applicazione | Una classe con i campi e i gestori di tutte le schermate avrebbe coesione logica o coincidentale, dipenderebbe da tutte e tre le interfacce di servizio e cambierebbe a ogni modifica di qualunque schermata. |
+| **Docente immutabile**, sostituito da un nuovo oggetto a ogni modifica | Le prenotazioni future dovrebbero passare al nuovo oggetto: dato che `Prenotazione` è immutabile (A6), bisognerebbe ricrearle e sostituirle nel registro, con il rischio di perdere riferimenti e di spezzare le serie. Con il docente modificabile le prenotazioni future si aggiornano da sole e solo quelle passate ricevono una copia (3.1). |
+| **Copia dei dati del docente in ogni prenotazione** fin dall'inserimento | Le prenotazioni future dovrebbero essere aggiornate una per una a ogni modifica del docente (FI2.11), duplicando i dati e la logica di aggiornamento. La copia pigra (`congelaDatiDocente`) duplica i dati solo per le prenotazioni passate, e solo quando serve. |
+| **Classe `Serie`** con la lista delle occorrenze | Una singola occorrenza può essere cancellata (FI3.13), quindi la serie avrebbe buchi da gestire; la serie dovrebbe essere salvata e ricollegata come quarta entità. ED4 chiede solo di riconoscere le occorrenze della stessa serie e la data di termine, e `idSerie` con `fineSerie` bastano. |
+| **Pattern Observer** (registri osservabili, `ObservableList` collegate alle tabelle) | Legherebbe i servizi a JavaFX oppure richiederebbe un meccanismo di notifica scritto da noi. Con un solo utente (NF14) e una schermata visibile alla volta non c'è nessuna vista da tenere sincronizzata: ricaricare la tabella dopo ogni operazione è sufficiente e più semplice da testare. |
+| **DAO per entità** (`AulaDao`, `DocenteDao`, `PrenotazioneDao`) | I DAO servono quando ogni entità si legge e si scrive separatamente. Qui l'archivio si carica e si salva per intero, e le prenotazioni non si possono leggere senza aule e docenti: un'unica interfaccia `Archivio` con `DatiArchivio` descrive meglio il problema. |
+| **Registro generico** `Registro<T>` da cui derivano i tre registri | Le parti comuni sarebbero solo l'aggiunta e la rimozione da una lista. Chiave (codice immutabile o e-mail modificabile), ricerca, ordinamento e controlli (unicità o conflitti) sono diversi in ogni registro: una superclasse avrebbe aggiunto ereditarietà senza eliminare codice. |
+| **Ricerca con una sola barra** che prova tutti i criteri sullo stesso testo | Più veloce da usare, ma diversa da UC5 e UC10, dove l'impiegato sceglie il criterio, e ambigua per la capienza (un numero potrebbe essere anche parte di un nome o di un codice). Con il menu "Cerca per" ogni criterio ha un metodo di servizio e il messaggio d'errore è sempre quello del criterio scelto. |
+| **Interfacce di sola lettura** per le entità date all'interfaccia grafica | Impedirebbero a un controller di chiamare `Aula.modifica` aggirando la `Segreteria` e quindi il salvataggio. Avrebbero però raddoppiato i tipi del modello. La regola "i controller usano solo i getter delle entità" è semplice da verificare nella revisione del codice, e le operazioni di modifica passano tutte dalle interfacce `Gestione…`. |
+| **Navigazione a schede** (`TabPane`) | IU1 cita le schede come esempio. Abbiamo tenuto la navigazione delle bozze: è la finestra principale, con la schermata iniziale, a offrire le tre sezioni, ciascuna a un clic, e ogni sezione occupa poi tutta la finestra, utile per l'elenco e il dettaglio affiancati. |
