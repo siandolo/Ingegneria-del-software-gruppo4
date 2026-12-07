@@ -465,3 +465,108 @@ L'interfaccia parte dalle bozze a mano delle schermate iniziale, Aule e Docenti;
 ![Wireframe 5 – Finestra Nuova prenotazione](../../diagrammi/interfaccia/schermata-5-nuova-prenotazione.png)
 
 `NuovaPrenotazione.fxml`, `NuovaPrenotazioneController`. Finestra modale con aula e docente scelti da elenchi (IU6), tipo di attività, denominazione, data con selettore di calendario e orari hh:mm (IU7), casella "Ripeti ogni settimana" che abilita "Ripeti fino al" (FI3.3). Se la prenotazione o la serie è rifiutata per sovrapposizione, la seconda finestra elenca le prenotazioni in conflitto (IU4). Descrizione completa: [`schermata-5-nuova-prenotazione.md`](../../diagrammi/interfaccia/schermata-5-nuova-prenotazione.md).
+
+## 6. Formato dei file dell'archivio
+
+### 6.1 Organizzazione
+
+L'archivio è formato da tre file di testo nella cartella `PrenotazioneAule` della home dell'utente (NF11), uno per tipo di entità. Regole comuni ai tre file:
+
+- codifica UTF-8, per i caratteri accentati di nomi e denominazioni (NF6);
+- separatore `;` (`CodificaCsv.SEPARATORE`), lo stesso usato da Excel con le impostazioni italiane: i file si aprono con un foglio di calcolo importandoli come testo UTF-8 con separatore punto e virgola (non scriviamo il BOM);
+- prima riga di intestazione con i nomi delle colonne;
+- un campo che contiene `;`, virgolette o un a capo è racchiuso tra virgolette, e le virgolette interne sono raddoppiate;
+- date in formato ISO `aaaa-mm-gg`, orari `hh:mm`, numeri interi in notazione decimale;
+- un campo facoltativo assente è vuoto.
+
+### 6.2 `aule.csv`
+
+| Colonna | Contenuto | Vincoli |
+|---|---|---|
+| `codice` | Codice univoco dell'aula | Non vuoto; unico senza distinguere maiuscole e minuscole (FI1.2) |
+| `nome` | Nome dell'aula | Non vuoto |
+| `edificio` | Edificio | Non vuoto |
+| `piano` | Piano | Intero; 0 = piano terra, negativo = interrato (A12) |
+| `capienza` | Numero di posti | Intero maggiore di zero (A12) |
+
+Esempio:
+
+```
+codice;nome;edificio;piano;capienza
+A101;Aula 101;Edificio A;1;120
+```
+
+### 6.3 `docenti.csv`
+
+| Colonna | Contenuto | Vincoli |
+|---|---|---|
+| `email` | E-mail istituzionale | Formato valido secondo A13; unica senza distinguere maiuscole e minuscole (FI2.2) |
+| `nome` | Nome | Non vuoto |
+| `cognome` | Cognome | Non vuoto |
+
+Esempio:
+
+```
+email;nome;cognome
+m.rossi@unisa.it;Mario;Rossi
+```
+
+### 6.4 `prenotazioni.csv`
+
+| Colonna | Contenuto | Vincoli |
+|---|---|---|
+| `codiceAula` | Codice attuale dell'aula prenotata | Deve esistere in `aule.csv` |
+| `emailDocente` | E-mail attuale del docente responsabile | Deve esistere in `docenti.csv` |
+| `tipo` | Tipo di attività | Nome di una costante di `TipoAttivita`: `LEZIONE`, `ESAME`, `SEMINARIO`, `ALTRO` |
+| `denominazione` | Denominazione dell'attività | Non vuota |
+| `data` | Data della prenotazione | `aaaa-mm-gg` |
+| `oraInizio` | Ora di inizio | `hh:mm` |
+| `oraFine` | Ora di fine | `hh:mm`, successiva a `oraInizio` (A4) |
+| `idSerie` | Identificativo della serie | Vuoto per le prenotazioni singole; uguale per tutte le occorrenze della stessa serie (ED4) |
+| `fineSerie` | Data di termine della serie | Vuota se e solo se `idSerie` è vuoto; non precede `data` |
+| `nomeStorico` | Nome del docente quando la prenotazione si è svolta | Vuoto se non ci sono dati storici (A7) |
+| `cognomeStorico` | Cognome storico | Come sopra |
+| `emailStorica` | E-mail storica | Come sopra; i tre campi storici sono tutti presenti o tutti vuoti |
+
+Esempio, con un'occorrenza di una serie e una prenotazione singola passata con dati storici (la docente ha cambiato e-mail dopo l'esame) e una denominazione che contiene il separatore:
+
+```
+codiceAula;emailDocente;tipo;denominazione;data;oraInizio;oraFine;idSerie;fineSerie;nomeStorico;cognomeStorico;emailStorica
+A101;m.rossi@unisa.it;LEZIONE;Analisi I;2027-03-03;08:30;10:30;3f2b6c1e-8d4a-4c1b-9a77-2e5d0c9b1f42;2027-05-26;;;
+B001;a.bianchi@unisa.it;ESAME;"Fisica II; prova scritta";2026-01-20;09:00;12:00;;;Anna;Bianchi;anna.bianchi@unisa.it
+```
+
+Il tipo è salvato con il nome della costante e non con l'etichetta: l'etichetta è un testo dell'interfaccia e potrebbe cambiare senza invalidare i file già scritti.
+
+### 6.5 Caricamento ed errori
+
+`ArchivioCsv.carica()` chiama prima `completaSalvataggioInterrotto()` (6.6), poi legge `aule.csv` e `docenti.csv` e infine `prenotazioni.csv`, risolvendo `codiceAula` ed `emailDocente` sugli oggetti appena creati. Se nessuno dei tre file esiste restituisce un archivio vuoto (FI4.3). In ogni altro caso di errore lancia `ArchivioException` con un messaggio come "prenotazioni.csv, riga 42: l'aula B007 non esiste" e non modifica i file (FI4.4). Sono errori:
+
+- un file mancante quando gli altri esistono;
+- un'intestazione diversa da quella attesa;
+- una riga con un numero di campi sbagliato o con virgolette non bilanciate;
+- un numero, una data o un orario illeggibili;
+- un codice d'aula o un'e-mail duplicati;
+- un riferimento a un'aula o a un docente inesistente;
+- un dato che viola le invarianti delle entità (per esempio una capienza pari a zero o un'ora di fine che precede l'inizio);
+- due prenotazioni sovrapposte per la stessa aula o lo stesso docente, rilevate da `RegistroPrenotazioni.ripristina` e segnalate da `Segreteria.carica` con il messaggio "L'archivio contiene prenotazioni sovrapposte" (3.2).
+
+Il caricamento si ferma al primo errore.
+
+### 6.6 Salvataggio
+
+`ArchivioCsv.salva(dati)` scrive i tre file per intero dopo ogni modifica (A16):
+
+0. chiama `completaSalvataggioInterrotto()`, descritto sotto, così un marcatore o dei temporanei rimasti da un salvataggio precedente fallito non bloccano questo salvataggio e nessun temporaneo parziale viene promosso;
+1. crea la cartella se non esiste;
+2. scrive `aule.csv.tmp`, `docenti.csv.tmp`, `prenotazioni.csv.tmp` e li chiude;
+3. quando i tre temporanei sono completi, crea il file vuoto `salvataggio.pronto`;
+4. sposta ciascun temporaneo sul definitivo con `Files.move(tmp, definitivo, ATOMIC_MOVE)`; se il file system non supporta lo spostamento atomico (`AtomicMoveNotSupportedException`) usa `Files.move(tmp, definitivo, REPLACE_EXISTING)`;
+5. cancella `salvataggio.pronto`.
+
+All'inizio di ogni caricamento e di ogni salvataggio, `completaSalvataggioInterrotto()` guarda il marcatore:
+
+- se `salvataggio.pronto` esiste, il gruppo di temporanei è completo: completa gli spostamenti rimasti;
+- poi cancella i file `*.csv.tmp` rimasti senza marcatore (la scrittura si è interrotta al passo 2, e i definitivi sono ancora quelli del salvataggio precedente, coerenti tra loro) e il marcatore.
+
+Così dopo un'interruzione in qualunque punto l'archivio torna sempre a uno stato completo e coerente: quello precedente oppure quello nuovo, mai un misto dei due (NF4). Poiché il salvataggio avviene prima che il metodo di servizio restituisca il controllo all'interfaccia, una modifica confermata è già su disco quando l'impiegato vede il risultato (NF3). Se il salvataggio fallisce per un errore del disco, la modifica resta in memoria e il salvataggio successivo, dopo un'altra modifica o alla chiusura della finestra, riscrive l'intero archivio (3.2).
