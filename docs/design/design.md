@@ -592,7 +592,7 @@ Livelli usati, dal più alto al più basso: funzionale > sequenziale > comunicaz
 | `GestioneAule`, `GestioneDocenti`, `GestionePrenotazioni` | Funzionale | Ognuna raccoglie le operazioni di una sola area dei requisiti (FI1, FI2, FI3) |
 | `Segreteria` | Comunicazionale | Le operazioni delle tre interfacce sono legate dal fatto di lavorare sugli stessi registri, sullo stesso archivio e sullo stesso orologio. È la classe meno coesa del modello e lo è per scelta: tiene insieme le regole che attraversano più elenchi. La coesione bassa è contenuta perché ogni metodo delega ai registri il lavoro sul singolo elenco e perché i client la vedono attraverso tre interfacce coese |
 | `CodificaCsv` | Funzionale | Due operazioni inverse sullo stesso formato di riga |
-| `ArchivioCsv` | Funzionale | Conserva l'archivio in CSV; internamente i metodi privati formano catene sequenziali (`leggiAule` e `leggiDocenti` producono gli elenchi con cui `leggiPrenotazioni` ricollega le prenotazioni; `scriviTemporaneo` precede `sostituisci`) |
+| `ArchivioCsv` | Funzionale | Conserva l'archivio in CSV; internamente i metodi privati formano catene sequenziali (`leggiAule` e `leggiDocenti` producono le mappe usate da `leggiPrenotazioni`; `scriviTemporaneo` precede `sostituisci`) |
 | `Navigatore` | Funzionale | Tutti i metodi servono a mostrare una schermata e a preparare il suo controller |
 | `HomeController` | Funzionale | Tre gestori, tutti di navigazione |
 | `AuleController`, `DocentiController` | Comunicazionale | I gestori (ricerca, inserimento, modifica, cancellazione, giornata) operano sugli stessi campi della schermata e sull'aula o il docente selezionato |
@@ -756,3 +756,190 @@ Il limite è l'aggiunta di un dato a un'entità: un nuovo attributo dell'aula ri
 | **Ricerca con una sola barra** che prova tutti i criteri sullo stesso testo | Più veloce da usare, ma diversa da UC5 e UC10, dove l'impiegato sceglie il criterio, e ambigua per la capienza (un numero potrebbe essere anche parte di un nome o di un codice). Con il menu "Cerca per" ogni criterio ha un metodo di servizio e il messaggio d'errore è sempre quello del criterio scelto. |
 | **Interfacce di sola lettura** per le entità date all'interfaccia grafica | Impedirebbero a un controller di chiamare `Aula.modifica` aggirando la `Segreteria` e quindi il salvataggio. Avrebbero però raddoppiato i tipi del modello. La regola "i controller usano solo i getter delle entità" è semplice da verificare nella revisione del codice, e le operazioni di modifica passano tutte dalle interfacce `Gestione…`. |
 | **Navigazione a schede** (`TabPane`) | IU1 cita le schede come esempio. Abbiamo tenuto la navigazione delle bozze: è la finestra principale, con la schermata iniziale, a offrire le tre sezioni, ciascuna a un clic, e ogni sezione occupa poi tutta la finestra, utile per l'elenco e il dettaglio affiancati. |
+
+## 8. Design di dettaglio
+
+### 8.1 Scheletri delle classi
+
+Per ogni classe dei diagrammi esiste uno scheletro Java nel package corrispondente, sotto `src/main/java/it/unisa/diem/softeng/gruppo4/`:
+
+| Package | Classi |
+|---|---|
+| `modello` | `TipoAttivita`, `DatiNonValidiException`, `Aula`, `Docente`, `FasciaOraria`, `Prenotazione` |
+| `servizi` | `GestioneAule`, `GestioneDocenti`, `GestionePrenotazioni`, `Segreteria`, `RegistroAule`, `RegistroDocenti`, `RegistroPrenotazioni`, `Archivio`, `DatiArchivio`, `SovrapposizioneException`, `OperazioneNonConsentitaException`, `ArchivioException` |
+| `persistenza` | `ArchivioCsv`, `CodificaCsv` |
+| `interfaccia` | `Navigatore`, `HomeController`, `AuleController`, `DocentiController`, `PrenotazioniController`, `NuovaPrenotazioneController`, `Dialoghi`, `FormatoCampi` |
+| radice | `App` (sostituisce la versione iniziale; il file `MainView.fxml` viene eliminato e al suo posto ci sarà `Home.fxml`) |
+
+I file FXML delle schermate (`Home.fxml`, `Aule.fxml`, `Docenti.fxml`, `Prenotazioni.fxml`, `NuovaPrenotazione.fxml`) andranno in `src/main/resources/it/unisa/diem/softeng/gruppo4/interfaccia/`, nello stesso package del `Navigatore` che li carica.
+
+Gli scheletri contengono i campi, i costruttori e tutti i metodi pubblici con le firme dei diagrammi delle classi, i principali metodi privati (per esempio `ArchivioCsv.completaSalvataggioInterrotto()` e i metodi di lettura e scrittura di `ArchivioCsv`, `App.onRichiestaChiusura`) e la documentazione Doxygen completa. I corpi dei metodi lanciano `UnsupportedOperationException("Da implementare")` e verranno scritti nella fase di implementazione, insieme ai test JUnit (NF10). Gli scheletri sono scritti per Java 8 e JavaFX 8 (NF7).
+
+### 8.2 Contratti
+
+Ogni elemento pubblico è documentato con i comandi Doxygen (NF9):
+
+| Comando | Uso |
+|---|---|
+| `@brief` | Descrizione in una riga della classe o del metodo |
+| `@param[in]` | Significato e vincoli di ogni parametro |
+| `@return` | Valore restituito, compreso l'ordinamento delle liste |
+| `@throws` | Ogni eccezione, controllata o no, con la condizione che la provoca e il campo indicato |
+| `@pre` | Condizione che il chiamante deve garantire |
+| `@post` | Effetto garantito al termine, compreso il caso di eccezione ("tutto o niente") |
+| `@invariant` | Proprietà sempre vera per gli oggetti della classe |
+| `@see` | Rimando alle classi o ai metodi collegati |
+
+Invarianti principali:
+
+| Classe | Invariante |
+|---|---|
+| `Aula` | Codice, nome, edificio non nulli né vuoti; capienza > 0; il codice non cambia mai |
+| `Docente` | Nome e cognome non vuoti; e-mail valida secondo A13 |
+| `FasciaOraria` | Data, inizio e fine non nulli; fine successiva a inizio nello stesso giorno |
+| `Prenotazione` | Aula, docente, tipo, fascia non nulli; denominazione non vuota; `idSerie` e `fineSerie` entrambi nulli o entrambi presenti; `fineSerie` non precede la data della fascia |
+| `RegistroAule` | Nessuna coppia di aule con lo stesso codice, senza distinguere maiuscole e minuscole |
+| `RegistroDocenti` | Nessuna coppia di docenti con la stessa e-mail, senza distinguere maiuscole e minuscole |
+| `RegistroPrenotazioni` | Nessuna coppia di prenotazioni in conflitto secondo `confliggeCon` |
+| `DatiArchivio` | Le tre liste non sono nulle e non cambiano dopo la creazione |
+| `Segreteria` | Ogni prenotazione fa riferimento a un'aula e a un docente presenti nei registri |
+
+Contratti dei metodi con le regole più importanti:
+
+| Metodo | Precondizione | Postcondizione |
+|---|---|---|
+| `Aula.modifica(nome, edificio, piano, capienza)` | — | Se lancia `DatiNonValidiException` l'aula non è cambiata; altrimenti ha i nuovi dati e lo stesso codice |
+| `Prenotazione.congelaDatiDocente()` | — | `getDatiDocente()` restituisce dati che non cambiano più con le modifiche successive al docente |
+| `RegistroPrenotazioni.aggiungi(nuove)` | `nuove` non nulla, senza conflitti interni | Se lancia `SovrapposizioneException` l'elenco non è modificato; altrimenti contiene tutte le nuove prenotazioni |
+| `RegistroPrenotazioni.ripristina(prenotazioni)` | `prenotazioni` non nulla | Se lancia `SovrapposizioneException` (due prenotazioni in conflitto) l'elenco non è modificato; altrimenti contiene esattamente le prenotazioni indicate |
+| `Segreteria.inserisciPrenotazioneRicorrente(...)` | — | Se lancia `DatiNonValidiException` o `SovrapposizioneException` non è inserita nessuna occorrenza (FI3.9) |
+| `Segreteria.modificaDocente(docente, email, nome, cognome)` | `docente` presente nel registro | Se lancia `DatiNonValidiException` nulla è cambiato, nemmeno i dati storici delle prenotazioni; altrimenti il docente ha i nuovi dati e le prenotazioni non future conservano quelli precedenti |
+| `Segreteria.eliminaAula(aula)` | `aula` presente nel registro | Se lancia `OperazioneNonConsentitaException` nulla è cambiato; altrimenti l'aula e le sue prenotazioni passate o in corso non ci sono più |
+| `Segreteria.carica()` | — | Se lancia `ArchivioException` (archivio illeggibile o con prenotazioni sovrapposte) i tre registri sono vuoti; altrimenti contengono i dati dell'archivio |
+| `Segreteria.salva()` | — | Se riesce `haModificheNonSalvate()` restituisce `false`; se lancia `ArchivioException` i dati in memoria non cambiano e `haModificheNonSalvate()` restituisce `true` |
+| `Segreteria.getPrenotazioniFutureAula(aula)` | — | Restituisce, ordinate, le prenotazioni dell'aula che iniziano dopo l'istante dell'orologio; lista vuota se non ce ne sono; nessun dato modificato (analogo `getPrenotazioniFutureDocente`) |
+| `Segreteria.getOccorrenzeFuture(occorrenza)` | — | Restituisce, ordinate per data, le occorrenze della serie che iniziano dopo l'istante dell'orologio; lista vuota se non ce ne sono o se `occorrenza` non è ricorrente; nessun dato modificato |
+| `Segreteria.eliminaOccorrenzeFuture(occorrenza)` | `occorrenza.isRicorrente()` | Nessuna occorrenza futura della serie è nel registro; le passate sono invariate (A9) |
+| `ArchivioCsv.salva(dati)` | `dati` non nullo | Prima completa un eventuale salvataggio interrotto; se non lancia l'eccezione i file contengono esattamente `dati`; se l'errore avviene prima del marcatore i file definitivi sono quelli precedenti |
+| `ArchivioCsv.carica()` | — | I file definitivi cambiano solo per completare un salvataggio interrotto; un archivio danneggiato non viene riscritto |
+
+Esempio di documentazione, dallo scheletro di `RegistroPrenotazioni`:
+
+```java
+/**
+ * @brief Aggiunge un insieme di prenotazioni, tutte o nessuna (FI3.9, A5).
+ *
+ * Per una prenotazione singola la lista contiene un solo elemento, per una
+ * serie tutte le occorrenze.
+ *
+ * @param[in] nuove Le prenotazioni da aggiungere.
+ * @throws SovrapposizioneException Se anche una sola prenotazione confligge con
+ *         una prenotazione esistente; l'eccezione contiene tutti i conflitti trovati.
+ * @pre nuove non è null e le sue prenotazioni non sono in conflitto tra loro.
+ * @post Se l'eccezione viene lanciata l'elenco non è modificato; altrimenti
+ *       contiene tutte le nuove prenotazioni.
+ */
+public void aggiungi(List<Prenotazione> nuove) throws SovrapposizioneException {
+    throw new UnsupportedOperationException("Da implementare");
+}
+```
+
+I contratti faranno da specifica per i test: ogni `@post` e ogni `@throws` dovrà corrispondere ad almeno un caso di test JUnit nella fase di implementazione (per esempio, per `aggiungi` andranno previsti: lista senza conflitti, conflitto per aula, conflitto per docente, serie con un solo conflitto all'ultima occorrenza, fasce adiacenti 9–11 e 11–13 che non sono in conflitto per A4).
+
+### 8.3 Generazione della documentazione
+
+Il file `Doxyfile` nella radice del repository configura Doxygen: sorgenti in `src/main/java` letti ricorsivamente, ottimizzazione per Java, lingua italiana, solo elementi documentati e non privati (`EXTRACT_ALL = NO`, `EXTRACT_PRIVATE = NO`), avvisi per gli elementi o i parametri non documentati, uscita HTML. Dalla radice del repository:
+
+```
+doxygen Doxyfile
+```
+
+La documentazione viene generata in `docs/doxygen/html`; la pagina iniziale è `docs/doxygen/html/index.html`. Gli avvisi di Doxygen su elementi non documentati segnalano le parti dell'interfaccia pubblica ancora prive di contratto.
+
+## 9. Tracciabilità
+
+La tabella completa la colonna "Componenti" della matrice di tracciabilità del documento dei requisiti e copre tutti i business flow, i requisiti funzionali, le esigenze di dati, i requisiti di interfaccia (compresi IU11–IU13) e i requisiti non funzionali. Per brevità `S` indica la `Segreteria`, `RA`, `RD`, `RP` i tre registri; i metodi della `Segreteria` sono quelli delle interfacce `GestioneAule`, `GestioneDocenti`, `GestionePrenotazioni`. La colonna "Diagrammi" rimanda ai diagrammi di sequenza (Sq) e ai wireframe (W).
+
+| Requisito | Classi e metodi | Diagrammi |
+|---|---|---|
+| BF1 | `GestioneAule`, `GestioneDocenti` (FI1.x, FI2.x); `AuleController`, `DocentiController` | Sq3, Sq4, W2, W3 |
+| BF2 | `S.cercaAuleDisponibili`, `S.inserisciPrenotazione`, `RP.aggiungi`; `PrenotazioniController.onCercaDisponibili`, `onPrenotaAulaDisponibile`, `NuovaPrenotazioneController.onConferma` | Sq2, W4, W5 |
+| BF3 | `S.inserisciPrenotazioneRicorrente`, `FasciaOraria.spostaDiSettimane`, `RP.aggiungi` | Sq1, W5 |
+| BF4 | `S.getPrenotazioniAula`, `S.getPrenotazioniDocente`, `RP.perAula`, `RP.perDocente`; `PrenotazioniController.onFiltro` | W4 |
+| BF5 | `S.eliminaPrenotazione`, `S.getOccorrenzeFuture`, `S.eliminaOccorrenzeFuture`; `PrenotazioniController.onElimina` | Sq5, W4 |
+| BF6 | `Segreteria.salva`, `Archivio`, `ArchivioCsv.salva`, `ArchivioCsv.carica`, `App` | Sq6, Sq7 |
+| FI1.1 | `S.inserisciAula`, `Aula(codice, nome, edificio, piano, capienza)`, `RA.aggiungi`; `AuleController.onNuovo`, `onConferma` | Sq7, W2 |
+| FI1.2 | `RA.aggiungi` (codice ripulito duplicato, campo "Codice"), `Aula.haCodice` | W2 |
+| FI1.3 | Costruttore e `Aula.modifica` (invarianti, capienza maggiore di zero), `FormatoCampi.leggiIntero` (piano e capienza), `DatiNonValidiException` | W2 |
+| FI1.4 | `S.modificaAula`, `Aula.modifica` (codice escluso); `AuleController.onModifica` | W2 |
+| FI1.5 | `S.eliminaAula`, `RA.rimuovi`; `AuleController.onElimina`, `Dialoghi.chiediConferma` | Sq4, W2 |
+| FI1.6 | `S.getPrenotazioniFutureAula` (verifica prima della conferma), `S.eliminaAula` (ricontrollo), `RP.perAula`, `Prenotazione.isFutura`, `OperazioneNonConsentitaException`; `AuleController.onElimina`, `Dialoghi.mostraPrenotazioni` | Sq4, W2, W3 |
+| FI1.7 | `S.eliminaAula`, `RP.rimuoviTutte` (prenotazioni passate o in corso) | Sq4 |
+| FI1.8 | `S.getAule`, `RA.getAule` (ordine per codice); `AuleController.initialize`, `onMostraTutti` | W2 |
+| FI1.9 | `S.cercaAulePerNome`, `RA.cercaPerNome`, `Aula.nomeContiene`; `AuleController.onCerca` (criterio "Nome") | W2 |
+| FI1.10 | `S.cercaAulaPerCodice`, `RA.cercaPerCodice`, `Aula.haCodice`; `AuleController.onCerca` (criterio "Codice") | W2 |
+| FI1.11 | `S.cercaAulePerCapienza`, `RA.cercaPerCapienzaMinima`, `FormatoCampi.leggiInteroPositivo`; `AuleController.onCerca` (criterio "Capienza minima") | W2 |
+| FI1.12 | Associazione `Prenotazione` → `Aula` per riferimento, `Aula.modifica` | — |
+| FI2.1 | `S.inserisciDocente`, `Docente(email, nome, cognome)`, `RD.aggiungi`; `DocentiController.onNuovo`, `onConferma` | W3 |
+| FI2.2 | `RD.aggiungi`, `RD.verificaEmailDisponibile` (e-mail ripulita), `Docente.haEmail` | Sq3, W3 |
+| FI2.3 | Costruttore e `Docente.modifica`, `Docente.isEmailValida`; docente temporaneo in `S.modificaDocente` | Sq3, W3 |
+| FI2.4 | `S.modificaDocente`, `Docente.modifica`; `DocentiController.onModifica` | Sq3, W3 |
+| FI2.5 | `S.eliminaDocente`, `RD.rimuovi`; `DocentiController.onElimina`, `Dialoghi.chiediConferma` | W3 |
+| FI2.6 | `S.getPrenotazioniFutureDocente` (verifica prima della conferma), `S.eliminaDocente` (ricontrollo), `RP.perDocente`, `Prenotazione.isFutura`, `OperazioneNonConsentitaException`; `DocentiController.onElimina`, `Dialoghi.mostraPrenotazioni` | W3 (schema di Sq4) |
+| FI2.7 | `S.eliminaDocente`, `RP.rimuoviTutte` (prenotazioni passate o in corso) | schema di Sq4 |
+| FI2.8 | `S.getDocenti`, `RD.getDocenti`, `Docente.ORDINE_ALFABETICO`; `DocentiController.initialize`, `onMostraTutti` | W3 |
+| FI2.9 | `S.cercaDocentiPerCognome`, `RD.cercaPerCognome`, `Docente.cognomeContiene`; `DocentiController.onCerca` (criterio "Cognome") | W3 |
+| FI2.10 | `S.cercaDocentePerEmail`, `RD.cercaPerEmail`, `Docente.haEmail`; `DocentiController.onCerca` (criterio "E-mail") | W3 |
+| FI2.11 | `S.modificaDocente`, `Prenotazione.congelaDatiDocente`, `Prenotazione.getDatiDocente`, `Docente.copia` | Sq3 |
+| FI3.1 | `S.cercaAuleDisponibili`, `RA.cercaPerCapienzaMinima`, `RP.isAulaLibera`, `FasciaOraria.siSovrapponeA`; `PrenotazioniController.onCercaDisponibili`, `FormatoCampi.leggiInteroPositivo` (capienza minima) | Sq2, W4 |
+| FI3.2 | `S.inserisciPrenotazione`, `Prenotazione(aula, docente, tipo, denominazione, fascia)`; `NuovaPrenotazioneController.onConferma` | W5 |
+| FI3.3 | `S.inserisciPrenotazioneRicorrente`, `FasciaOraria.spostaDiSettimane`, costruttore di `Prenotazione` con `idSerie` e `fineSerie`; `NuovaPrenotazioneController.onRicorrenteCambiata` | Sq1, W5 |
+| FI3.4 | Costruttori di `FasciaOraria` e `Prenotazione`, `FormatoCampi.leggiOra` | Sq1, Sq2, W5 |
+| FI3.5 | `S.inserisciPrenotazione`, `S.inserisciPrenotazioneRicorrente` (inizio non successivo all'istante del `Clock`) | Sq1 |
+| FI3.6 | `S.inserisciPrenotazioneRicorrente` (data di termine mancante o precedente, campo "Ripeti fino al") | Sq1 |
+| FI3.7 | `RP.aggiungi`, `RP.trovaConflitti`, `Prenotazione.confliggeCon` (stessa aula), `FasciaOraria.siSovrapponeA`, `SovrapposizioneException` | Sq1, W5 |
+| FI3.8 | `RP.aggiungi`, `RP.trovaConflitti`, `Prenotazione.confliggeCon` (stesso docente) | Sq1, W5 |
+| FI3.9 | `RP.aggiungi` (tutto o niente), `S.inserisciPrenotazioneRicorrente` | Sq1, W5 |
+| FI3.10 | `S.getPrenotazioni`, `RP.getPrenotazioni`, `FasciaOraria.compareTo` | W4 |
+| FI3.11 | `S.getPrenotazioniAula`, `RP.perAula`; `PrenotazioniController.onFiltro` (filtro "Aula") | W4 |
+| FI3.12 | `S.getPrenotazioniDocente`, `RP.perDocente`; `PrenotazioniController.onFiltro` (filtro "Docente") | W4 |
+| FI3.13 | `S.eliminaPrenotazione`, `RP.rimuovi`; `PrenotazioniController.onElimina`, `Dialoghi.chiediScelta` ("Solo questa occorrenza"), `Dialoghi.chiediConferma` | Sq5, W4 |
+| FI3.14 | `S.getOccorrenzeFuture`, `S.eliminaOccorrenzeFuture`, `RP.occorrenzeDellaSerie`, `Prenotazione.isFutura`, `RP.rimuoviTutte`; `PrenotazioniController.onElimina`, `Dialoghi.chiediScelta` ("Tutte le occorrenze future"), `Dialoghi.mostraInformazione` (nessuna occorrenza futura) | Sq5, W4 |
+| FI4.1 | `Segreteria.salva` chiamato da ogni operazione di modifica, `Archivio.salva`, `ArchivioCsv.salva` | Sq1, Sq3, Sq4, Sq5, Sq7 |
+| FI4.2 | `S.carica`, `Archivio.carica`, `ArchivioCsv.carica`, `ripristina` dei tre registri, `App.start` | Sq6 |
+| FI4.3 | `ArchivioCsv.carica` (nessun file: `DatiArchivio.vuoto()`; i file sono creati da `ArchivioCsv.salva`) | Sq6 |
+| FI4.4 | `ArchivioCsv.carica` (`ArchivioException` con file e riga, casi di 6.5), `RP.ripristina` (`SovrapposizioneException`) convertita da `S.carica`, `App.start` con `Dialoghi.chiediConferma` | Sq6 |
+| FI4.5 | `ArchivioCsv.salva` (`ArchivioException`), `Segreteria.haModificheNonSalvate`, controller con `Dialoghi.mostraErrore`, `NuovaPrenotazioneController.onConferma`, `App` alla chiusura | Sq1, Sq7 |
+| ED1 | `Aula` (campi `codice`, `nome`, `edificio`, `piano`, `capienza`), `RA`; `aule.csv` | — |
+| ED2 | `Docente` (campi `email`, `nome`, `cognome`), `RD`; `docenti.csv` | — |
+| ED3 | `Prenotazione` (`aula`, `docente`, `tipo`, `denominazione`, `fascia`), `FasciaOraria`; `prenotazioni.csv` | — |
+| ED4 | `Prenotazione.getIdSerie`, `getFineSerie`, `isRicorrente`, `appartieneAllaSerie`; colonne `idSerie` e `fineSerie` | Sq1, Sq5 |
+| ED5 | `TipoAttivita` | W5 |
+| ED6 | `RP` conserva le prenotazioni passate; rimozione solo in `S.eliminaAula`, `S.eliminaDocente`, `S.eliminaPrenotazione` | Sq4, Sq5 |
+| IU1 | `HomeController` (schermata iniziale, finestra principale), `Navigatore.mostraHome`, `mostraAule`, `mostraDocenti`, `mostraPrenotazioni` | W1 |
+| IU2 | `TableView` nei controller delle schede, con una colonna per dato (anche tipo e attività separati nella giornata dell'aula e nelle prenotazioni da svolgere, piano nelle aule disponibili) | W2, W3, W4 |
+| IU3 | `DatiNonValidiException.getCampo`, `getMessage`; `FormatoCampi` (`leggiTesto`, `leggiIntero`, `leggiInteroPositivo`, `leggiOra`); `Dialoghi.mostraDatiNonValidi` | Sq1, Sq2, Sq3 |
+| IU4 | `SovrapposizioneException.getConflitti`, `Prenotazione.toString`; `Dialoghi.mostraPrenotazioni` | Sq1, W5 |
+| IU5 | `Dialoghi.chiediConferma`, `Dialoghi.chiediScelta`; `S.getOccorrenzeFuture`, `S.getPrenotazioniFutureAula`, `S.getPrenotazioniFutureDocente` | Sq4, Sq5, W3, W4 |
+| IU6 | `ComboBox` di `NuovaPrenotazioneController`, `S.getAule`, `S.getDocenti`, `Aula.toString`, `Docente.toString` | W5 |
+| IU7 | `DatePicker`; `FormatoCampi.leggiOra`, `FormatoCampi.formattaData`, `FormatoCampi.formattaOra` | W4, W5 |
+| IU8 | `Prenotazione.isRicorrente` (colonna "Serie" della scheda Prenotazioni e delle prenotazioni da svolgere del docente) | W3, W4 |
+| IU9 | `PrenotazioniController.onPrenotaAulaDisponibile`, `Navigatore.apriNuovaPrenotazione`, `NuovaPrenotazioneController.precompila` | W4, W5 |
+| IU10 | Ordinamento per colonna delle `TableView` | W2, W3, W4 |
+| IU11 | `S.isAulaOccupataOra`, `FasciaOraria.contiene`; indicatore di `AuleController` | W2 |
+| IU12 | `S.getPrenotazioniAulaNelGiorno`; `AuleController.onGiornoPrecedente`, `onGiornoSuccessivo` | W2 |
+| IU13 | `S.getPrenotazioniDaSvolgere`, `Prenotazione.isConclusa`; tabella "Prenotazioni da svolgere" di `DocentiController` | W3 |
+| NF1 | Liste in memoria scorse linearmente (7.3, KISS); `RP.aggiungi`, `RP.isAulaLibera` | Sq1, Sq2 |
+| NF2 | Lettura lineare dei tre file in `ArchivioCsv.carica`; controllo delle sovrapposizioni in `RP.ripristina` con ordinamento, O(n log n) | Sq6 |
+| NF3 | `Segreteria.salva` prima del ritorno all'interfaccia, `ArchivioCsv.salva` | Sq7 |
+| NF4 | `ArchivioCsv.salva` (file `*.csv.tmp`, marcatore `salvataggio.pronto`, `Files.move` con `ATOMIC_MOVE`), `completaSalvataggioInterrotto` all'inizio di `ArchivioCsv.carica` e di `ArchivioCsv.salva` | Sq6, Sq7 |
+| NF5 | Schermata iniziale con le tre sezioni a un clic, funzioni di ogni sezione a uno o due clic | W1–W5 |
+| NF6 | Testi delle finestre (`Dialoghi`), messaggi di `DatiNonValidiException`, etichette di `TipoAttivita`, FXML | W1–W5 |
+| NF7 | Package `interfaccia` (JavaFX 8), resto del codice in Java 8 | — |
+| NF8 | Struttura Maven: `src/main/java`, `src/test/java`, `pom.xml` | — |
+| NF9 | Documentazione Doxygen di tutte le classi, `Doxyfile` (sezione 8) | — |
+| NF10 | `Archivio` sostituibile con un archivio finto, `Clock` iniettato, `FormatoCampi` e `CodificaCsv` senza dipendenze da JavaFX o file | — |
+| NF11 | `Archivio`, `ArchivioCsv` (tre file nella cartella `App.CARTELLA_ARCHIVIO`) | Sq6, Sq7 |
+| NF12 | Solo Java e JavaFX; percorsi costruiti con `java.nio.file.Path` a partire dalla home dell'utente; file in UTF-8 | — |
+| NF13 | Sorgenti, diagrammi e documenti nel repository Git (cartelle `src`, `diagrammi`, `docs`) | — |
+| NF14 | Un solo utente: nessun blocco dell'archivio né aggiornamento delle viste da altri processi (7.4, Observer) | — |
