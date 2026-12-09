@@ -592,7 +592,7 @@ Livelli usati, dal più alto al più basso: funzionale > sequenziale > comunicaz
 | `GestioneAule`, `GestioneDocenti`, `GestionePrenotazioni` | Funzionale | Ognuna raccoglie le operazioni di una sola area dei requisiti (FI1, FI2, FI3) |
 | `Segreteria` | Comunicazionale | Le operazioni delle tre interfacce sono legate dal fatto di lavorare sugli stessi registri, sullo stesso archivio e sullo stesso orologio. È la classe meno coesa del modello e lo è per scelta: tiene insieme le regole che attraversano più elenchi. La coesione bassa è contenuta perché ogni metodo delega ai registri il lavoro sul singolo elenco e perché i client la vedono attraverso tre interfacce coese |
 | `CodificaCsv` | Funzionale | Due operazioni inverse sullo stesso formato di riga |
-| `ArchivioCsv` | Funzionale | Conserva l'archivio in CSV; internamente i metodi privati formano catene sequenziali (`leggiAule` e `leggiDocenti` producono le mappe usate da `leggiPrenotazioni`; `scriviTemporaneo` precede `sostituisci`) |
+| `ArchivioCsv` | Funzionale | Conserva l'archivio in CSV; internamente i metodi privati formano catene sequenziali (`leggiAule` e `leggiDocenti` producono gli elenchi con cui `leggiPrenotazioni` ricollega le prenotazioni; `scriviTemporaneo` precede `sostituisci`) |
 | `Navigatore` | Funzionale | Tutti i metodi servono a mostrare una schermata e a preparare il suo controller |
 | `HomeController` | Funzionale | Tre gestori, tutti di navigazione |
 | `AuleController`, `DocentiController` | Comunicazionale | I gestori (ricerca, inserimento, modifica, cancellazione, giornata) operano sugli stessi campi della schermata e sull'aula o il docente selezionato |
