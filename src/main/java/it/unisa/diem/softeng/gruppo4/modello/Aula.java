@@ -41,7 +41,8 @@ public class Aula {
      * @post L'aula rispetta tutte le invarianti della classe.
      */
     public Aula(String codice, String nome, String edificio, int piano, int capienza) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.codice = Testi.obbligatorio(codice, "Codice", "Il codice dell'aula non può essere vuoto");
+        aggiorna(nome, edificio, piano, capienza);
     }
 
     /**
@@ -49,7 +50,7 @@ public class Aula {
      * @return Il codice, che non cambia mai.
      */
     public String getCodice() {
-        throw new UnsupportedOperationException("Da implementare");
+        return codice;
     }
 
     /**
@@ -57,7 +58,7 @@ public class Aula {
      * @return Il nome dell'aula.
      */
     public String getNome() {
-        throw new UnsupportedOperationException("Da implementare");
+        return nome;
     }
 
     /**
@@ -65,7 +66,7 @@ public class Aula {
      * @return Il nome dell'edificio.
      */
     public String getEdificio() {
-        throw new UnsupportedOperationException("Da implementare");
+        return edificio;
     }
 
     /**
@@ -73,7 +74,7 @@ public class Aula {
      * @return Il piano: 0 piano terra, negativo se interrato.
      */
     public int getPiano() {
-        throw new UnsupportedOperationException("Da implementare");
+        return piano;
     }
 
     /**
@@ -81,7 +82,7 @@ public class Aula {
      * @return Il numero di posti, sempre maggiore di zero.
      */
     public int getCapienza() {
-        throw new UnsupportedOperationException("Da implementare");
+        return capienza;
     }
 
     /**
@@ -100,7 +101,7 @@ public class Aula {
      *       codice; altrimenti l'aula non è modificata.
      */
     public void modifica(String nome, String edificio, int piano, int capienza) {
-        throw new UnsupportedOperationException("Da implementare");
+        aggiorna(nome, edificio, piano, capienza);
     }
 
     /**
@@ -113,7 +114,7 @@ public class Aula {
      * @return true se il codice coincide con quello dell'aula, false altrimenti.
      */
     public boolean haCodice(String codice) {
-        throw new UnsupportedOperationException("Da implementare");
+        return Testi.uguali(this.codice, codice);
     }
 
     /**
@@ -123,7 +124,7 @@ public class Aula {
      * @return true se il nome contiene il testo, false altrimenti.
      */
     public boolean nomeContiene(String testo) {
-        throw new UnsupportedOperationException("Da implementare");
+        return Testi.contiene(nome, testo);
     }
 
     /**
@@ -132,7 +133,23 @@ public class Aula {
      */
     @Override
     public String toString() {
-        throw new UnsupportedOperationException("Da implementare");
+        return codice + " – " + nome;
+    }
+
+    // usato dal costruttore e da modifica: prima tutti i controlli, poi le
+    // assegnazioni, così o cambia tutto o non cambia niente
+    private void aggiorna(String nome, String edificio, int piano, int capienza) {
+        String nomeValido = Testi.obbligatorio(nome, "Nome", "Il nome dell'aula non può essere vuoto");
+        String edificioValido = Testi.obbligatorio(edificio, "Edificio", "L'edificio non può essere vuoto");
+        // il piano può essere qualsiasi intero, la capienza no (A12)
+        if (capienza <= 0) {
+            throw new DatiNonValidiException("Capienza",
+                    "La capienza deve essere un numero intero maggiore di zero");
+        }
+        this.nome = nomeValido;
+        this.edificio = edificioValido;
+        this.piano = piano;
+        this.capienza = capienza;
     }
 }
 
