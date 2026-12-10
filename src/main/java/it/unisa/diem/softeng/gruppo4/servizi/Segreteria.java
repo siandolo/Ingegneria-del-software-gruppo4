@@ -9,6 +9,8 @@ import it.unisa.diem.softeng.gruppo4.modello.TipoAttivita;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -323,7 +325,9 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Aula> cercaAuleDisponibili(FasciaOraria fascia, int capienzaMinima) {
-        throw new UnsupportedOperationException("Da implementare");
+        return aule.cercaPerCapienzaMinima(capienzaMinima).stream()
+                .filter(a -> prenotazioni.isAulaLibera(a, fascia))
+                .collect(Collectors.toList());
     }
 
     /**
@@ -348,7 +352,11 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
     public Prenotazione inserisciPrenotazione(Aula aula, Docente docente, TipoAttivita tipo,
             String denominazione, FasciaOraria fascia)
             throws SovrapposizioneException, ArchivioException {
-                throw new UnsupportedOperationException("Da implementare");
+        Prenotazione nuova = new Prenotazione(aula, docente, tipo, denominazione, fascia);
+        verificaInizioFuturo(fascia);
+        prenotazioni.aggiungi(Collections.singletonList(nuova));
+        salva();
+        return nuova;
     }
 
     /**
@@ -378,7 +386,27 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
     public List<Prenotazione> inserisciPrenotazioneRicorrente(Aula aula, Docente docente,
             TipoAttivita tipo, String denominazione, FasciaOraria primaOccorrenza,
             LocalDate fineSerie) throws SovrapposizioneException, ArchivioException {
-                throw new UnsupportedOperationException("Da implementare");
+        if (primaOccorrenza != null && fineSerie == null) {
+            throw new DatiNonValidiException("Ripeti fino al", "Indica la data di termine della serie");
+        }
+        // la prima occorrenza verifica tutti i dati, compresa la data di termine (FI3.6)
+        String idSerie = UUID.randomUUID().toString();
+        Prenotazione prima = new Prenotazione(aula, docente, tipo, denominazione, primaOccorrenza,
+                idSerie, fineSerie);
+        verificaInizioFuturo(primaOccorrenza);
+        // un'occorrenza per settimana, fino alla data di termine compresa (A5)
+        List<Prenotazione> occorrenze = new ArrayList<>();
+        occorrenze.add(prima);
+        int settimana = 1;
+        FasciaOraria fascia = primaOccorrenza.spostaDiSettimane(settimana);
+        while (!fascia.getData().isAfter(fineSerie)) {
+            occorrenze.add(new Prenotazione(aula, docente, tipo, denominazione, fascia, idSerie, fineSerie));
+            settimana++;
+            fascia = primaOccorrenza.spostaDiSettimane(settimana);
+        }
+        prenotazioni.aggiungi(occorrenze);
+        salva();
+        return occorrenze;
     }
 
     /**
@@ -387,7 +415,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Prenotazione> getPrenotazioni() {
-        throw new UnsupportedOperationException("Da implementare");
+        return prenotazioni.getPrenotazioni();
     }
 
     /**
@@ -397,7 +425,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Prenotazione> getPrenotazioniAula(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare");
+        return prenotazioni.perAula(aula);
     }
 
     /**
@@ -407,7 +435,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Prenotazione> getPrenotazioniDocente(Docente docente) {
-        throw new UnsupportedOperationException("Da implementare");
+        return prenotazioni.perDocente(docente);
     }
 
     /**
@@ -418,7 +446,9 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Prenotazione> getPrenotazioniAulaNelGiorno(Aula aula, LocalDate giorno) {
-        throw new UnsupportedOperationException("Da implementare");
+        return prenotazioni.perAula(aula).stream()
+                .filter(p -> p.getFascia().getData().equals(giorno))
+                .collect(Collectors.toList());
     }
 
     /**
@@ -428,7 +458,10 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Prenotazione> getPrenotazioniDaSvolgere(Docente docente) {
-        throw new UnsupportedOperationException("Da implementare");
+        LocalDateTime adesso = adesso();
+        return prenotazioni.perDocente(docente).stream()
+                .filter(p -> !p.isConclusa(adesso))
+                .collect(Collectors.toList());
     }
 
     /**
@@ -438,7 +471,8 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public boolean isAulaOccupataOra(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare");
+        LocalDateTime adesso = adesso();
+        return prenotazioni.perAula(aula).stream().anyMatch(p -> p.getFascia().contiene(adesso));
     }
 
     /**
@@ -448,7 +482,8 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public void eliminaPrenotazione(Prenotazione prenotazione) throws ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+        prenotazioni.rimuovi(prenotazione);
+        salva();
     }
 
     /**
@@ -459,7 +494,10 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Prenotazione> getOccorrenzeFuture(Prenotazione occorrenza) {
-        throw new UnsupportedOperationException("Da implementare");
+        if (!occorrenza.isRicorrente()) {
+            return new ArrayList<>();
+        }
+        return soloFuture(prenotazioni.occorrenzeDellaSerie(occorrenza.getIdSerie()));
     }
 
     /**
@@ -469,7 +507,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Prenotazione> getPrenotazioniFutureAula(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare");
+        return soloFuture(prenotazioni.perAula(aula));
     }
 
     /**
@@ -479,7 +517,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Prenotazione> getPrenotazioniFutureDocente(Docente docente) {
-        throw new UnsupportedOperationException("Da implementare");
+        return soloFuture(prenotazioni.perDocente(docente));
     }
 
     /**
@@ -490,7 +528,9 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public void eliminaOccorrenzeFuture(Prenotazione occorrenza) throws ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+        // la selezione si ripete qui con l'orologio di questo momento (A9)
+        prenotazioni.rimuoviTutte(getOccorrenzeFuture(occorrenza));
+        salva();
     }
 
     // tiene solo le prenotazioni future rispetto all'orologio (A9); la usano le
@@ -540,5 +580,13 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
     // istante attuale secondo l'orologio ricevuto nel costruttore
     private LocalDateTime adesso() {
         return LocalDateTime.now(orologio);
+    }
+
+    // rifiuta un inizio che non è successivo all'istante attuale (A10)
+    private void verificaInizioFuturo(FasciaOraria fascia) {
+        if (!fascia.getInizioCompleto().isAfter(adesso())) {
+            throw new DatiNonValidiException("Data",
+                    "La data e l'ora di inizio devono essere successive al momento attuale");
+        }
     }
 }
