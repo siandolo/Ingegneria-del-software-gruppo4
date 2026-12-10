@@ -3,6 +3,8 @@ package it.unisa.diem.softeng.gruppo4.modello;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Objects;
 
 /**
  * @brief Intervallo di tempo all'interno di un giorno, occupato da una prenotazione.
@@ -21,6 +23,10 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
     private final LocalTime inizio;
     private final LocalTime fine;
 
+    // formati usati da toString
+    private static final DateTimeFormatter FORMATO_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final DateTimeFormatter FORMATO_ORA = DateTimeFormatter.ofPattern("HH:mm");
+
     /**
      * @brief Crea una fascia oraria nel giorno indicato.
      * @param[in] data Giorno della fascia.
@@ -32,7 +38,23 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      * @post La fascia rispetta tutte le invarianti della classe.
      */
     public FasciaOraria(LocalDate data, LocalTime inizio, LocalTime fine) {
-        throw new UnsupportedOperationException("Da implementare");
+        if (data == null) {
+            throw new DatiNonValidiException("Data", "La data è obbligatoria");
+        }
+        if (inizio == null) {
+            throw new DatiNonValidiException("Ora di inizio", "L'ora di inizio è obbligatoria");
+        }
+        if (fine == null) {
+            throw new DatiNonValidiException("Ora di fine", "L'ora di fine è obbligatoria");
+        }
+        // una fine uguale all'inizio darebbe una fascia vuota, quindi è rifiutata
+        if (!fine.isAfter(inizio)) {
+            throw new DatiNonValidiException("Ora di fine",
+                    "L'ora di fine deve essere successiva all'ora di inizio");
+        }
+        this.data = data;
+        this.inizio = inizio;
+        this.fine = fine;
     }
 
     /**
@@ -40,7 +62,7 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      * @return La data della fascia.
      */
     public LocalDate getData() {
-        throw new UnsupportedOperationException("Da implementare");
+        return data;
     }
 
     /**
@@ -48,7 +70,7 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      * @return L'ora di inizio, compresa nella fascia.
      */
     public LocalTime getInizio() {
-        throw new UnsupportedOperationException("Da implementare");
+        return inizio;
     }
 
     /**
@@ -56,7 +78,7 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      * @return L'ora di fine, esclusa dalla fascia.
      */
     public LocalTime getFine() {
-        throw new UnsupportedOperationException("Da implementare");
+        return fine;
     }
 
     /**
@@ -64,7 +86,7 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      * @return L'istante di inizio della fascia.
      */
     public LocalDateTime getInizioCompleto() {
-        throw new UnsupportedOperationException("Da implementare");
+        return LocalDateTime.of(data, inizio);
     }
 
     /**
@@ -72,7 +94,7 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      * @return L'istante di fine della fascia.
      */
     public LocalDateTime getFineCompleta() {
-        throw new UnsupportedOperationException("Da implementare");
+        return LocalDateTime.of(data, fine);
     }
 
     /**
@@ -87,7 +109,8 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      * @pre altra non è null.
      */
     public boolean siSovrapponeA(FasciaOraria altra) {
-        throw new UnsupportedOperationException("Da implementare");
+        // fine esclusa: 9-11 e 11-13 non si toccano (A4)
+        return data.equals(altra.data) && inizio.isBefore(altra.fine) && altra.inizio.isBefore(fine);
     }
 
     /**
@@ -97,7 +120,8 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      * @pre istante non è null.
      */
     public boolean contiene(LocalDateTime istante) {
-        throw new UnsupportedOperationException("Da implementare");
+        LocalDateTime inizioCompleto = getInizioCompleto();
+        return !istante.isBefore(inizioCompleto) && istante.isBefore(getFineCompleta());
     }
 
     /**
@@ -110,7 +134,7 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      * @post Questa fascia non è modificata.
      */
     public FasciaOraria spostaDiSettimane(int settimane) {
-        throw new UnsupportedOperationException("Da implementare");
+        return new FasciaOraria(data.plusWeeks(settimane), inizio, fine);
     }
 
     /**
@@ -122,7 +146,14 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      */
     @Override
     public int compareTo(FasciaOraria altra) {
-        throw new UnsupportedOperationException("Da implementare");
+        int confronto = data.compareTo(altra.data);
+        if (confronto == 0) {
+            confronto = inizio.compareTo(altra.inizio);
+        }
+        if (confronto == 0) {
+            confronto = fine.compareTo(altra.fine);
+        }
+        return confronto;
     }
 
     /**
@@ -132,7 +163,14 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      */
     @Override
     public boolean equals(Object o) {
-        throw new UnsupportedOperationException("Da implementare");
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof FasciaOraria)) {
+            return false;
+        }
+        FasciaOraria altra = (FasciaOraria) o;
+        return data.equals(altra.data) && inizio.equals(altra.inizio) && fine.equals(altra.fine);
     }
 
     /**
@@ -141,7 +179,7 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      */
     @Override
     public int hashCode() {
-        throw new UnsupportedOperationException("Da implementare");
+        return Objects.hash(data, inizio, fine);
     }
 
     /**
@@ -150,6 +188,7 @@ public final class FasciaOraria implements Comparable<FasciaOraria> {
      */
     @Override
     public String toString() {
-        throw new UnsupportedOperationException("Da implementare");
+        return data.format(FORMATO_DATA) + " " + inizio.format(FORMATO_ORA) + "–"
+                + fine.format(FORMATO_ORA);
     }
 }

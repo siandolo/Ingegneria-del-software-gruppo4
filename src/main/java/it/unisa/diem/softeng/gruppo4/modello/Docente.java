@@ -42,7 +42,7 @@ public class Docente {
      * @post Il docente rispetta tutte le invarianti della classe.
      */
     public Docente(String email, String nome, String cognome) {
-        throw new UnsupportedOperationException("Da implementare");
+        aggiorna(email, nome, cognome);
     }
 
     /**
@@ -50,7 +50,7 @@ public class Docente {
      * @return L'e-mail del docente.
      */
     public String getEmail() {
-        throw new UnsupportedOperationException("Da implementare");
+        return email;
     }
 
     /**
@@ -58,7 +58,7 @@ public class Docente {
      * @return Il nome del docente.
      */
     public String getNome() {
-        throw new UnsupportedOperationException("Da implementare");
+        return nome;
     }
 
     /**
@@ -66,7 +66,7 @@ public class Docente {
      * @return Il cognome del docente.
      */
     public String getCognome() {
-        throw new UnsupportedOperationException("Da implementare");
+        return cognome;
     }
 
     /**
@@ -85,7 +85,7 @@ public class Docente {
      *       altrimenti non è modificato.
      */
     public void modifica(String email, String nome, String cognome) {
-        throw new UnsupportedOperationException("Da implementare");
+        aggiorna(email, nome, cognome);
     }
 
     /**
@@ -98,7 +98,7 @@ public class Docente {
      * @post Le modifiche successive a questo docente non cambiano la copia.
      */
     public Docente copia() {
-        throw new UnsupportedOperationException("Da implementare");
+        return new Docente(email, nome, cognome);
     }
 
     /**
@@ -111,7 +111,7 @@ public class Docente {
      * @return true se l'e-mail coincide con quella del docente, false altrimenti.
      */
     public boolean haEmail(String email) {
-        throw new UnsupportedOperationException("Da implementare");
+        return Testi.uguali(this.email, email);
     }
 
     /**
@@ -121,7 +121,7 @@ public class Docente {
      * @return true se il cognome contiene il testo, false altrimenti.
      */
     public boolean cognomeContiene(String testo) {
-        throw new UnsupportedOperationException("Da implementare");
+        return Testi.contiene(cognome, testo);
     }
 
     /**
@@ -135,7 +135,20 @@ public class Docente {
      * @return true se il formato è valido, false altrimenti (anche se email è null).
      */
     public static boolean isEmailValida(String email) {
-        throw new UnsupportedOperationException("Da implementare");
+        if (email == null || email.isEmpty()) {
+            return false;
+        }
+        for (char c : email.toCharArray()) {
+            if (Character.isWhitespace(c)) {
+                return false;
+            }
+        }
+        int chiocciola = email.indexOf('@');
+        // una sola @, con del testo prima e dopo
+        if (chiocciola <= 0 || chiocciola != email.lastIndexOf('@') || chiocciola == email.length() - 1) {
+            return false;
+        }
+        return email.substring(chiocciola + 1).contains(".");
     }
 
     /**
@@ -144,6 +157,22 @@ public class Docente {
      */
     @Override
     public String toString() {
-        throw new UnsupportedOperationException("Da implementare");
+        return cognome + " " + nome + " (" + email + ")";
+    }
+
+    // usato dal costruttore e da modifica: prima tutti i controlli, poi le
+    // assegnazioni, così o cambia tutto o non cambia niente
+    private void aggiorna(String email, String nome, String cognome) {
+        String emailPulita = email == null ? null : email.trim();
+        if (!isEmailValida(emailPulita)) {
+            throw new DatiNonValidiException("E-mail",
+                    "L'e-mail deve avere un formato valido, ad esempio m.rossi@unisa.it");
+        }
+        String nomeValido = Testi.obbligatorio(nome, "Nome", "Il nome del docente non può essere vuoto");
+        String cognomeValido = Testi.obbligatorio(cognome, "Cognome",
+                "Il cognome del docente non può essere vuoto");
+        this.email = emailPulita;
+        this.nome = nomeValido;
+        this.cognome = cognomeValido;
     }
 }
