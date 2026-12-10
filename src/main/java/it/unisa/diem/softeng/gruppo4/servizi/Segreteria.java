@@ -8,8 +8,11 @@ import it.unisa.diem.softeng.gruppo4.modello.Prenotazione;
 import it.unisa.diem.softeng.gruppo4.modello.TipoAttivita;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * @brief Facciata della logica applicativa: gestisce aule, docenti e prenotazioni.
@@ -68,7 +71,15 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      *       la scelta su come proseguire spetta all'interfaccia.
      */
     public void carica() throws ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+        DatiArchivio dati = archivio.carica();
+        // per primo il registro che può rifiutare i dati: se fallisce, nessun registro è stato riempito
+        try {
+            prenotazioni.ripristina(dati.getPrenotazioni());
+        } catch (SovrapposizioneException e) {
+            throw new ArchivioException("L'archivio contiene prenotazioni sovrapposte", e);
+        }
+        aule.ripristina(dati.getAule());
+        docenti.ripristina(dati.getDocenti());
     }
 
     /**
@@ -89,7 +100,11 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
     @Override
     public Aula inserisciAula(String codice, String nome, String edificio, int piano, int capienza)
             throws ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+        // il costruttore valida e ripulisce, poi il registro controlla il codice ripulito
+        Aula aula = new Aula(codice, nome, edificio, piano, capienza);
+        aule.aggiungi(aula);
+        salva();
+        return aula;
     }
 
     /**
@@ -106,7 +121,8 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
     @Override
     public void modificaAula(Aula aula, String nome, String edificio, int piano, int capienza)
             throws ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+        aula.modifica(nome, edificio, piano, capienza);
+        salva();
     }
 
     /**
@@ -124,7 +140,16 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public void eliminaAula(Aula aula) throws OperazioneNonConsentitaException, ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+        List<Prenotazione> dellAula = prenotazioni.perAula(aula);
+        List<Prenotazione> future = soloFuture(dellAula);
+        if (!future.isEmpty()) {
+            throw new OperazioneNonConsentitaException("L'aula " + aula.getCodice()
+                    + " ha prenotazioni future e non può essere cancellata", future);
+        }
+        // le prenotazioni rimaste sono tutte passate o in corso (A8, A9)
+        prenotazioni.rimuoviTutte(dellAula);
+        aule.rimuovi(aula);
+        salva();
     }
 
     /**
@@ -133,7 +158,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Aula> getAule() {
-        throw new UnsupportedOperationException("Da implementare");
+        return aule.getAule();
     }
 
     /**
@@ -143,7 +168,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Aula> cercaAulePerNome(String testo) {
-        throw new UnsupportedOperationException("Da implementare");
+        return aule.cercaPerNome(testo);
     }
 
     /**
@@ -153,7 +178,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public Optional<Aula> cercaAulaPerCodice(String codice) {
-        throw new UnsupportedOperationException("Da implementare");
+        return aule.cercaPerCodice(codice);
     }
 
     /**
@@ -166,7 +191,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Aula> cercaAulePerCapienza(int capienzaMinima) {
-        throw new UnsupportedOperationException("Da implementare");
+        return aule.cercaPerCapienzaMinima(capienzaMinima);
     }
 
     /**
@@ -185,7 +210,10 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
     @Override
     public Docente inserisciDocente(String email, String nome, String cognome)
             throws ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+        Docente docente = new Docente(email, nome, cognome);
+        docenti.aggiungi(docente);
+        salva();
+        return docente;
     }
 
     /**
@@ -208,7 +236,20 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
     @Override
     public void modificaDocente(Docente docente, String email, String nome, String cognome)
             throws ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+        // (a) il docente temporaneo valida i nuovi dati e toglie gli spazi
+        Docente nuoviDati = new Docente(email, nome, cognome);
+        // (b) l'e-mail ripulita non deve essere di un altro docente
+        docenti.verificaEmailDisponibile(nuoviDati.getEmail(), docente);
+        // (c) solo ora che la modifica è sicura si fissano i dati delle prenotazioni non future
+        LocalDateTime adesso = adesso();
+        for (Prenotazione p : prenotazioni.perDocente(docente)) {
+            if (!p.isFutura(adesso)) {
+                p.congelaDatiDocente();
+            }
+        }
+        // (d) dati già verificati: la modifica non può fallire
+        docente.modifica(nuoviDati.getEmail(), nuoviDati.getNome(), nuoviDati.getCognome());
+        salva();
     }
 
     /**
@@ -227,7 +268,15 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
     @Override
     public void eliminaDocente(Docente docente)
             throws OperazioneNonConsentitaException, ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+        List<Prenotazione> delDocente = prenotazioni.perDocente(docente);
+        List<Prenotazione> future = soloFuture(delDocente);
+        if (!future.isEmpty()) {
+            throw new OperazioneNonConsentitaException("Il docente " + docente.getCognome() + " "
+                    + docente.getNome() + " ha prenotazioni future e non può essere cancellato", future);
+        }
+        prenotazioni.rimuoviTutte(delDocente);
+        docenti.rimuovi(docente);
+        salva();
     }
 
     /**
@@ -236,7 +285,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Docente> getDocenti() {
-        throw new UnsupportedOperationException("Da implementare");
+        return docenti.getDocenti();
     }
 
     /**
@@ -249,7 +298,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public List<Docente> cercaDocentiPerCognome(String testo) {
-        throw new UnsupportedOperationException("Da implementare");
+        return docenti.cercaPerCognome(testo);
     }
 
     /**
@@ -259,7 +308,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      */
     @Override
     public Optional<Docente> cercaDocentePerEmail(String email) {
-        throw new UnsupportedOperationException("Da implementare");
+        return docenti.cercaPerEmail(email);
     }
 
     /**
@@ -299,7 +348,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
     public Prenotazione inserisciPrenotazione(Aula aula, Docente docente, TipoAttivita tipo,
             String denominazione, FasciaOraria fascia)
             throws SovrapposizioneException, ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+                throw new UnsupportedOperationException("Da implementare");
     }
 
     /**
@@ -329,7 +378,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
     public List<Prenotazione> inserisciPrenotazioneRicorrente(Aula aula, Docente docente,
             TipoAttivita tipo, String denominazione, FasciaOraria primaOccorrenza,
             LocalDate fineSerie) throws SovrapposizioneException, ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+                throw new UnsupportedOperationException("Da implementare");
     }
 
     /**
@@ -447,7 +496,8 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
     // tiene solo le prenotazioni future rispetto all'orologio (A9); la usano le
     // cancellazioni di aule e docenti e le letture che precedono la conferma
     private List<Prenotazione> soloFuture(List<Prenotazione> elenco) {
-        throw new UnsupportedOperationException("Da implementare");
+        LocalDateTime adesso = adesso();
+        return elenco.stream().filter(p -> p.isFutura(adesso)).collect(Collectors.toList());
     }
 
     /**
@@ -459,7 +509,7 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      * @return true se ci sono modifiche non ancora salvate, false altrimenti.
      */
     public boolean haModificheNonSalvate() {
-        throw new UnsupportedOperationException("Da implementare");
+        return modificheNonSalvate;
     }
 
     /**
@@ -475,6 +525,20 @@ public class Segreteria implements GestioneAule, GestioneDocenti, GestionePrenot
      *       false; altrimenti restituisce true.
      */
     public void salva() throws ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+        DatiArchivio dati = new DatiArchivio(aule.getAule(), docenti.getDocenti(),
+                prenotazioni.getPrenotazioni());
+        try {
+            archivio.salva(dati);
+            modificheNonSalvate = false;
+        } catch (ArchivioException e) {
+            // la modifica resta in memoria: la riscriverà il prossimo salvataggio (FI4.5)
+            modificheNonSalvate = true;
+            throw e;
+        }
+    }
+
+    // istante attuale secondo l'orologio ricevuto nel costruttore
+    private LocalDateTime adesso() {
+        return LocalDateTime.now(orologio);
     }
 }
