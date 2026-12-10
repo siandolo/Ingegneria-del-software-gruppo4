@@ -5,6 +5,7 @@ import it.unisa.diem.softeng.gruppo4.modello.Docente;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * @brief Elenco in memoria dei docenti.
@@ -31,7 +32,8 @@ public class RegistroDocenti {
      * @post Se l'eccezione viene lanciata l'elenco non è modificato.
      */
     public void aggiungi(Docente docente) {
-        throw new UnsupportedOperationException("Da implementare");
+        verificaEmailDisponibile(docente.getEmail(), null);
+        docenti.add(docente);
     }
 
     /**
@@ -40,7 +42,7 @@ public class RegistroDocenti {
      * @post Il docente non è più presente nell'elenco; se non c'era, l'elenco non cambia.
      */
     public void rimuovi(Docente docente) {
-        throw new UnsupportedOperationException("Da implementare");
+        docenti.remove(docente);
     }
 
     /**
@@ -53,7 +55,7 @@ public class RegistroDocenti {
      * @return Il docente con quell'e-mail, oppure un Optional vuoto se non c'è.
      */
     public Optional<Docente> cercaPerEmail(String email) {
-        throw new UnsupportedOperationException("Da implementare");
+        return docenti.stream().filter(d -> d.haEmail(email)).findFirst();
     }
 
     /**
@@ -70,7 +72,12 @@ public class RegistroDocenti {
      * @post L'elenco non è modificato.
      */
     public void verificaEmailDisponibile(String email, Docente escluso) {
-        throw new UnsupportedOperationException("Da implementare");
+        Optional<Docente> proprietario = cercaPerEmail(email);
+        // il docente in modifica può tenere la propria e-mail
+        if (proprietario.isPresent() && proprietario.get() != escluso) {
+            throw new DatiNonValidiException("E-mail",
+                    "L'e-mail " + email.trim() + " è già usata da un altro docente");
+        }
     }
 
     /**
@@ -80,7 +87,10 @@ public class RegistroDocenti {
      * @return I docenti trovati, ordinati con Docente.ORDINE_ALFABETICO; lista vuota se non ce ne sono.
      */
     public List<Docente> cercaPerCognome(String testo) {
-        throw new UnsupportedOperationException("Da implementare");
+        return docenti.stream()
+                .filter(d -> d.cognomeContiene(testo))
+                .sorted(Docente.ORDINE_ALFABETICO)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -88,7 +98,9 @@ public class RegistroDocenti {
      * @return Una nuova lista con tutti i docenti, in ordine alfabetico per cognome e nome.
      */
     public List<Docente> getDocenti() {
-        throw new UnsupportedOperationException("Da implementare");
+        List<Docente> elenco = new ArrayList<>(docenti);
+        elenco.sort(Docente.ORDINE_ALFABETICO);
+        return elenco;
     }
 
     /**
@@ -98,6 +110,7 @@ public class RegistroDocenti {
      * @post L'elenco contiene esattamente i docenti indicati.
      */
     public void ripristina(List<Docente> docenti) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.docenti.clear();
+        this.docenti.addAll(docenti);
     }
 }

@@ -3,8 +3,10 @@ package it.unisa.diem.softeng.gruppo4.servizi;
 import it.unisa.diem.softeng.gruppo4.modello.Aula;
 import it.unisa.diem.softeng.gruppo4.modello.DatiNonValidiException;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
  * @brief Elenco in memoria delle aule.
@@ -19,6 +21,11 @@ public class RegistroAule {
 
     private final List<Aula> aule = new ArrayList<>();
 
+    // i codici sono unici senza distinguere maiuscole e minuscole, quindi l'ordine
+    // li confronta allo stesso modo (A15)
+    private static final Comparator<Aula> PER_CODICE =
+            Comparator.comparing(Aula::getCodice, String.CASE_INSENSITIVE_ORDER);
+
     /**
      * @brief Aggiunge un'aula all'elenco.
      *
@@ -31,7 +38,11 @@ public class RegistroAule {
      * @post Se l'eccezione viene lanciata l'elenco non è modificato.
      */
     public void aggiungi(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare");
+        if (cercaPerCodice(aula.getCodice()).isPresent()) {
+            throw new DatiNonValidiException("Codice",
+                    "Esiste già un'aula con il codice " + aula.getCodice());
+        }
+        aule.add(aula);
     }
 
     /**
@@ -40,7 +51,7 @@ public class RegistroAule {
      * @post L'aula non è più presente nell'elenco; se non c'era, l'elenco non cambia.
      */
     public void rimuovi(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare");
+        aule.remove(aula);
     }
 
     /**
@@ -50,7 +61,10 @@ public class RegistroAule {
      * @return Le aule trovate, ordinate per codice; lista vuota se non ce ne sono.
      */
     public List<Aula> cercaPerNome(String testo) {
-        throw new UnsupportedOperationException("Da implementare");
+        return aule.stream()
+                .filter(a -> a.nomeContiene(testo))
+                .sorted(PER_CODICE)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -63,7 +77,7 @@ public class RegistroAule {
      * @return L'aula con quel codice, oppure un Optional vuoto se non c'è.
      */
     public Optional<Aula> cercaPerCodice(String codice) {
-        throw new UnsupportedOperationException("Da implementare");
+        return aule.stream().filter(a -> a.haCodice(codice)).findFirst();
     }
 
     /**
@@ -76,7 +90,10 @@ public class RegistroAule {
      * @return Le aule trovate, ordinate per codice; lista vuota se non ce ne sono.
      */
     public List<Aula> cercaPerCapienzaMinima(int capienzaMinima) {
-        throw new UnsupportedOperationException("Da implementare");
+        return aule.stream()
+                .filter(a -> a.getCapienza() >= capienzaMinima)
+                .sorted(PER_CODICE)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -84,7 +101,9 @@ public class RegistroAule {
      * @return Una nuova lista con tutte le aule, ordinate per codice (A15).
      */
     public List<Aula> getAule() {
-        throw new UnsupportedOperationException("Da implementare");
+        List<Aula> elenco = new ArrayList<>(aule);
+        elenco.sort(PER_CODICE);
+        return elenco;
     }
 
     /**
@@ -94,6 +113,7 @@ public class RegistroAule {
      * @post L'elenco contiene esattamente le aule indicate.
      */
     public void ripristina(List<Aula> aule) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.aule.clear();
+        this.aule.addAll(aule);
     }
 }

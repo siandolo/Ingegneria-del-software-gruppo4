@@ -3,6 +3,8 @@ package it.unisa.diem.softeng.gruppo4.servizi;
 import it.unisa.diem.softeng.gruppo4.modello.Aula;
 import it.unisa.diem.softeng.gruppo4.modello.Docente;
 import it.unisa.diem.softeng.gruppo4.modello.Prenotazione;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -30,7 +32,10 @@ public final class DatiArchivio {
      * @post Le modifiche successive alle liste passate non cambiano il contenitore.
      */
     public DatiArchivio(List<Aula> aule, List<Docente> docenti, List<Prenotazione> prenotazioni) {
-        throw new UnsupportedOperationException("Da implementare");
+        // copie difensive: chi ha passato le liste non può più cambiare il contenitore
+        this.aule = Collections.unmodifiableList(new ArrayList<>(aule));
+        this.docenti = Collections.unmodifiableList(new ArrayList<>(docenti));
+        this.prenotazioni = Collections.unmodifiableList(new ArrayList<>(prenotazioni));
     }
 
     /**
@@ -38,7 +43,7 @@ public final class DatiArchivio {
      * @return Elenco non modificabile delle aule.
      */
     public List<Aula> getAule() {
-        throw new UnsupportedOperationException("Da implementare");
+        return aule;
     }
 
     /**
@@ -46,7 +51,7 @@ public final class DatiArchivio {
      * @return Elenco non modificabile dei docenti.
      */
     public List<Docente> getDocenti() {
-        throw new UnsupportedOperationException("Da implementare");
+        return docenti;
     }
 
     /**
@@ -54,7 +59,7 @@ public final class DatiArchivio {
      * @return Elenco non modificabile delle prenotazioni.
      */
     public List<Prenotazione> getPrenotazioni() {
-        throw new UnsupportedOperationException("Da implementare");
+        return prenotazioni;
     }
 
     /**
@@ -62,6 +67,7 @@ public final class DatiArchivio {
      * @return Un contenitore con tre liste vuote.
      */
     public static DatiArchivio vuoto() {
-        throw new UnsupportedOperationException("Da implementare");
+        return new DatiArchivio(Collections.<Aula>emptyList(), Collections.<Docente>emptyList(),
+                Collections.<Prenotazione>emptyList());
     }
 }
