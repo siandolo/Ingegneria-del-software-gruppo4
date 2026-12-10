@@ -46,7 +46,7 @@ public class Prenotazione {
      */
     public Prenotazione(Aula aula, Docente docente, TipoAttivita tipo, String denominazione,
                         FasciaOraria fascia) {
-        throw new UnsupportedOperationException("Da implementare");
+        this(aula, docente, tipo, denominazione, fascia, null, null);
     }
 
     /**
@@ -65,7 +65,36 @@ public class Prenotazione {
      */
     public Prenotazione(Aula aula, Docente docente, TipoAttivita tipo, String denominazione,
                         FasciaOraria fascia, String idSerie, LocalDate fineSerie) {
-        throw new UnsupportedOperationException("Da implementare");
+        if (aula == null) {
+            throw new DatiNonValidiException("Aula", "Scegli l'aula da prenotare");
+        }
+        if (docente == null) {
+            throw new DatiNonValidiException("Docente", "Scegli il docente responsabile");
+        }
+        if (tipo == null) {
+            throw new DatiNonValidiException("Tipo", "Scegli il tipo di attività");
+        }
+        String denominazioneValida = Testi.obbligatorio(denominazione, "Denominazione",
+                "La denominazione dell'attività non può essere vuota");
+        if (fascia == null) {
+            throw new DatiNonValidiException("Data", "La data è obbligatoria");
+        }
+        // identificativo e data di termine vanno sempre insieme (ED4)
+        if ((idSerie == null) != (fineSerie == null)) {
+            throw new DatiNonValidiException("Ripeti fino al",
+                    "Una prenotazione ricorrente deve avere sia la serie sia la data di termine");
+        }
+        if (fineSerie != null && fineSerie.isBefore(fascia.getData())) {
+            throw new DatiNonValidiException("Ripeti fino al",
+                    "La data di termine non può precedere la data della prima occorrenza");
+        }
+        this.aula = aula;
+        this.docente = docente;
+        this.tipo = tipo;
+        this.denominazione = denominazioneValida;
+        this.fascia = fascia;
+        this.idSerie = idSerie;
+        this.fineSerie = fineSerie;
     }
 
     /**
@@ -73,7 +102,7 @@ public class Prenotazione {
      * @return L'aula, con i suoi dati attuali (FI1.12).
      */
     public Aula getAula() {
-        throw new UnsupportedOperationException("Da implementare");
+        return aula;
     }
 
     /**
@@ -85,7 +114,7 @@ public class Prenotazione {
      * @return Il docente responsabile.
      */
     public Docente getDocente() {
-        throw new UnsupportedOperationException("Da implementare");
+        return docente;
     }
 
     /**
@@ -93,7 +122,7 @@ public class Prenotazione {
      * @return Il tipo di attività.
      */
     public TipoAttivita getTipo() {
-        throw new UnsupportedOperationException("Da implementare");
+        return tipo;
     }
 
     /**
@@ -101,7 +130,7 @@ public class Prenotazione {
      * @return La denominazione, non vuota.
      */
     public String getDenominazione() {
-        throw new UnsupportedOperationException("Da implementare");
+        return denominazione;
     }
 
     /**
@@ -109,7 +138,7 @@ public class Prenotazione {
      * @return Data, ora di inizio e ora di fine.
      */
     public FasciaOraria getFascia() {
-        throw new UnsupportedOperationException("Da implementare");
+        return fascia;
     }
 
     /**
@@ -117,7 +146,7 @@ public class Prenotazione {
      * @return L'identificativo della serie, oppure null per una prenotazione singola.
      */
     public String getIdSerie() {
-        throw new UnsupportedOperationException("Da implementare");
+        return idSerie;
     }
 
     /**
@@ -125,7 +154,7 @@ public class Prenotazione {
      * @return La data di termine, oppure null per una prenotazione singola.
      */
     public LocalDate getFineSerie() {
-        throw new UnsupportedOperationException("Da implementare");
+        return fineSerie;
     }
 
     /**
@@ -134,7 +163,7 @@ public class Prenotazione {
      *         responsabile con i suoi dati attuali.
      */
     public Docente getDatiDocente() {
-        throw new UnsupportedOperationException("Da implementare");
+        return datiDocenteStorici != null ? datiDocenteStorici : docente;
     }
 
     /**
@@ -147,7 +176,10 @@ public class Prenotazione {
      *       modifiche successive al docente.
      */
     public void congelaDatiDocente() {
-        throw new UnsupportedOperationException("Da implementare");
+        // la prima copia è quella giusta: le successive modifiche non devono cambiarla
+        if (datiDocenteStorici == null) {
+            datiDocenteStorici = docente.copia();
+        }
     }
 
     /**
@@ -160,7 +192,7 @@ public class Prenotazione {
      * @post getDatiDocente() restituisce datiStorici.
      */
     public void ripristinaDatiDocenteStorici(Docente datiStorici) {
-        throw new UnsupportedOperationException("Da implementare");
+        this.datiDocenteStorici = datiStorici;
     }
 
     /**
@@ -168,7 +200,7 @@ public class Prenotazione {
      * @return true se idSerie non è null, false altrimenti.
      */
     public boolean isRicorrente() {
-        throw new UnsupportedOperationException("Da implementare");
+        return idSerie != null;
     }
 
     /**
@@ -178,7 +210,7 @@ public class Prenotazione {
      *         altrimenti (anche per le prenotazioni singole).
      */
     public boolean appartieneAllaSerie(String idSerie) {
-        throw new UnsupportedOperationException("Da implementare");
+        return this.idSerie != null && this.idSerie.equals(idSerie);
     }
 
     /**
@@ -188,7 +220,8 @@ public class Prenotazione {
      * @pre adesso non è null.
      */
     public boolean isFutura(LocalDateTime adesso) {
-        throw new UnsupportedOperationException("Da implementare");
+        // una prenotazione che inizia proprio adesso non è futura (A9)
+        return fascia.getInizioCompleto().isAfter(adesso);
     }
 
     /**
@@ -198,7 +231,7 @@ public class Prenotazione {
      * @pre adesso non è null.
      */
     public boolean isConclusa(LocalDateTime adesso) {
-        throw new UnsupportedOperationException("Da implementare");
+        return !fascia.getFineCompleta().isAfter(adesso);
     }
 
     /**
@@ -213,7 +246,9 @@ public class Prenotazione {
      * @pre altra non è null.
      */
     public boolean confliggeCon(Prenotazione altra) {
-        throw new UnsupportedOperationException("Da implementare");
+        // aula e docente si confrontano per identità: sono gli stessi oggetti dei registri
+        boolean stessaRisorsa = aula == altra.aula || docente == altra.docente;
+        return stessaRisorsa && fascia.siSovrapponeA(altra.fascia);
     }
 
     /**
@@ -223,6 +258,7 @@ public class Prenotazione {
      */
     @Override
     public String toString() {
-        throw new UnsupportedOperationException("Da implementare");
+        Docente dati = getDatiDocente();
+        return fascia + ", " + aula + ", " + dati.getCognome() + " " + dati.getNome() + ", " + denominazione;
     }
 }
