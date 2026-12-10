@@ -5,8 +5,16 @@ import it.unisa.diem.softeng.gruppo4.modello.Docente;
 import it.unisa.diem.softeng.gruppo4.modello.FasciaOraria;
 import it.unisa.diem.softeng.gruppo4.modello.Prenotazione;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * @brief Elenco in memoria delle prenotazioni.
@@ -22,6 +30,12 @@ public class RegistroPrenotazioni {
 
     private final List<Prenotazione> prenotazioni = new ArrayList<>();
 
+    // ordine di tutti gli elenchi: data e ora (FI3.10); a parità di fascia decide
+    // il codice dell'aula, così l'ordine non dipende dall'ordine di inserimento
+    private static final Comparator<Prenotazione> PER_FASCIA =
+            Comparator.comparing(Prenotazione::getFascia)
+                    .thenComparing(p -> p.getAula().getCodice(), String.CASE_INSENSITIVE_ORDER);
+
     /**
      * @brief Aggiunge un insieme di prenotazioni, tutte o nessuna (FI3.9, A5).
      *
@@ -36,7 +50,15 @@ public class RegistroPrenotazioni {
      *       contiene tutte le nuove prenotazioni.
      */
     public void aggiungi(List<Prenotazione> nuove) throws SovrapposizioneException {
-        throw new UnsupportedOperationException("Da implementare");
+        // prima si cercano tutti i conflitti, poi si aggiunge: tutto o niente (FI3.9)
+        Set<Prenotazione> conflitti = new LinkedHashSet<>();
+        for (Prenotazione nuova : nuove) {
+            conflitti.addAll(trovaConflitti(nuova));
+        }
+        if (!conflitti.isEmpty()) {
+            throw new SovrapposizioneException(ordinate(conflitti));
+        }
+        prenotazioni.addAll(nuove);
     }
 
     /**
@@ -46,7 +68,10 @@ public class RegistroPrenotazioni {
      * @pre nuova non è null.
      */
     public List<Prenotazione> trovaConflitti(Prenotazione nuova) {
-        throw new UnsupportedOperationException("Da implementare");
+        return prenotazioni.stream()
+                .filter(p -> p.confliggeCon(nuova))
+                .sorted(PER_FASCIA)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -57,7 +82,8 @@ public class RegistroPrenotazioni {
      * @pre aula e fascia non sono null.
      */
     public boolean isAulaLibera(Aula aula, FasciaOraria fascia) {
-        throw new UnsupportedOperationException("Da implementare");
+        return prenotazioni.stream()
+                .noneMatch(p -> p.getAula() == aula && p.getFascia().siSovrapponeA(fascia));
     }
 
     /**
@@ -66,7 +92,7 @@ public class RegistroPrenotazioni {
      * @post p non è più presente nell'elenco; le altre occorrenze della sua serie restano (FI3.13).
      */
     public void rimuovi(Prenotazione p) {
-        throw new UnsupportedOperationException("Da implementare");
+        prenotazioni.remove(p);
     }
 
     /**
@@ -75,7 +101,10 @@ public class RegistroPrenotazioni {
      * @post Nessuna delle prenotazioni indicate è più presente nell'elenco.
      */
     public void rimuoviTutte(Collection<Prenotazione> prenotazioni) {
-        throw new UnsupportedOperationException("Da implementare");
+        // confronto per identità: due prenotazioni diverse possono avere gli stessi dati
+        Set<Prenotazione> daRimuovere = Collections.newSetFromMap(new IdentityHashMap<>());
+        daRimuovere.addAll(prenotazioni);
+        this.prenotazioni.removeIf(daRimuovere::contains);
     }
 
     /**
@@ -83,7 +112,7 @@ public class RegistroPrenotazioni {
      * @return Una nuova lista con tutte le prenotazioni, ordinate per data e ora di inizio.
      */
     public List<Prenotazione> getPrenotazioni() {
-        throw new UnsupportedOperationException("Da implementare");
+        return ordinate(prenotazioni);
     }
 
     /**
@@ -92,7 +121,10 @@ public class RegistroPrenotazioni {
      * @return Le prenotazioni dell'aula, ordinate per data e ora di inizio.
      */
     public List<Prenotazione> perAula(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare");
+        return prenotazioni.stream()
+                .filter(p -> p.getAula() == aula)
+                .sorted(PER_FASCIA)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -101,7 +133,10 @@ public class RegistroPrenotazioni {
      * @return Le prenotazioni del docente, ordinate per data e ora di inizio.
      */
     public List<Prenotazione> perDocente(Docente docente) {
-        throw new UnsupportedOperationException("Da implementare");
+        return prenotazioni.stream()
+                .filter(p -> p.getDocente() == docente)
+                .sorted(PER_FASCIA)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -110,7 +145,10 @@ public class RegistroPrenotazioni {
      * @return Le occorrenze presenti, ordinate per data; lista vuota se non ce ne sono.
      */
     public List<Prenotazione> occorrenzeDellaSerie(String idSerie) {
-        throw new UnsupportedOperationException("Da implementare");
+        return prenotazioni.stream()
+                .filter(p -> p.appartieneAllaSerie(idSerie))
+                .sorted(PER_FASCIA)
+                .collect(Collectors.toList());
     }
 
     /**
@@ -130,6 +168,45 @@ public class RegistroPrenotazioni {
      *       contiene esattamente le prenotazioni indicate.
      */
     public void ripristina(List<Prenotazione> prenotazioni) throws SovrapposizioneException {
-        throw new UnsupportedOperationException("Da implementare");
+        // prima per aula, poi per docente: in ogni ordine due prenotazioni della stessa
+        // risorsa nello stesso giorno sono vicine
+        List<Prenotazione> perAula = new ArrayList<>(prenotazioni);
+        perAula.sort(Comparator.comparing((Prenotazione p) -> p.getAula().getCodice(),
+                String.CASE_INSENSITIVE_ORDER).thenComparing(Prenotazione::getFascia));
+        verificaOrdinate(perAula, Prenotazione::getAula);
+
+        List<Prenotazione> perDocente = new ArrayList<>(prenotazioni);
+        perDocente.sort(Comparator.comparing((Prenotazione p) -> p.getDocente().getEmail(),
+                String.CASE_INSENSITIVE_ORDER).thenComparing(Prenotazione::getFascia));
+        verificaOrdinate(perDocente, Prenotazione::getDocente);
+
+        this.prenotazioni.clear();
+        this.prenotazioni.addAll(prenotazioni);
+    }
+
+    // scorre prenotazioni ordinate per risorsa e fascia. Tra le precedenti della
+    // stessa risorsa e dello stesso giorno basta ricordare quella che finisce più
+    // tardi: se la successiva si sovrappone a una di loro, si sovrappone anche a quella
+    private static void verificaOrdinate(List<Prenotazione> ordinate,
+            Function<Prenotazione, Object> risorsa) throws SovrapposizioneException {
+        Prenotazione piuLunga = null;
+        for (Prenotazione p : ordinate) {
+            boolean stessoGruppo = piuLunga != null
+                    && risorsa.apply(piuLunga) == risorsa.apply(p)
+                    && piuLunga.getFascia().getData().equals(p.getFascia().getData());
+            if (stessoGruppo && piuLunga.getFascia().siSovrapponeA(p.getFascia())) {
+                throw new SovrapposizioneException(ordinate(Arrays.asList(piuLunga, p)));
+            }
+            if (!stessoGruppo || p.getFascia().getFine().isAfter(piuLunga.getFascia().getFine())) {
+                piuLunga = p;
+            }
+        }
+    }
+
+    // copia ordinata per data e ora
+    private static List<Prenotazione> ordinate(Collection<Prenotazione> elenco) {
+        List<Prenotazione> copia = new ArrayList<>(elenco);
+        copia.sort(PER_FASCIA);
+        return copia;
     }
 }
