@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- scheda Aule: elenco con ricerca a sinistra, dettaglio o modulo a destra (wireframe 2) -->
+<BorderPane xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="it.unisa.diem.softeng.gruppo4.interfaccia.AuleController">
+    <top>
+        <HBox alignment="CENTER_LEFT" styleClass="intestazione">
+            <Button text="←" onAction="#onIndietro" styleClass="indietro"/>
+            <Label text="Scheda Aule" styleClass="titolo-scheda"/>
+        </HBox>
+    </top>
+    <center>
+        <HBox spacing="14">
+            <padding><Insets top="14" right="14" bottom="14" left="14"/></padding>
+
+            <!-- ricerca ed elenco (UC4, UC5) -->
+            <VBox spacing="10" HBox.hgrow="ALWAYS" prefWidth="500">
+                <HBox alignment="CENTER_LEFT" spacing="8">
+                    <Label text="Cerca per" minWidth="-Infinity"/>
+                    <ComboBox fx:id="criterioRicerca" prefWidth="170" minWidth="-Infinity"/>
+                    <TextField fx:id="campoRicerca" onAction="#onCerca" HBox.hgrow="ALWAYS"/>
+                    <Button text="Cerca" onAction="#onCerca" minWidth="-Infinity"/>
+                    <Button text="Mostra tutte" onAction="#onMostraTutti" minWidth="-Infinity"/>
+                </HBox>
+                <Button text="Nuova aula" onAction="#onNuovo" styleClass="primario"/>
+                <TableView fx:id="tabellaAule" VBox.vgrow="ALWAYS">
+                    <columns>
+                        <TableColumn fx:id="colonnaCodice" text="Codice" minWidth="60" maxWidth="90"/>
+                        <TableColumn fx:id="colonnaNome" text="Nome" prefWidth="140"/>
+                        <TableColumn fx:id="colonnaEdificio" text="Edificio" prefWidth="120"/>
+                        <TableColumn fx:id="colonnaPiano" text="Piano" minWidth="50" maxWidth="60"/>
+                        <TableColumn fx:id="colonnaCapienza" text="Capienza" minWidth="70" maxWidth="80"/>
+                    </columns>
+                    <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                </TableView>
+            </VBox>
+
+            <!-- a destra si alternano il dettaglio e il modulo -->
+            <StackPane alignment="TOP_LEFT" HBox.hgrow="ALWAYS" prefWidth="440" styleClass="riquadro">
+                <VBox fx:id="pannelloDettaglio" spacing="10">
+                    <Label text="Aula selezionata" styleClass="sezione"/>
+                    <GridPane hgap="10" vgap="6">
+                        <columnConstraints>
+                            <ColumnConstraints minWidth="70"/>
+                            <ColumnConstraints minWidth="120"/>
+                            <ColumnConstraints minWidth="70"/>
+                            <ColumnConstraints minWidth="60"/>
+                        </columnConstraints>
+                        <Label text="Codice:" styleClass="etichetta" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                        <Label fx:id="etichettaCodice" styleClass="valore" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                        <Label text="Piano:" styleClass="etichetta" GridPane.rowIndex="0" GridPane.columnIndex="2"/>
+                        <Label fx:id="etichettaPiano" GridPane.rowIndex="0" GridPane.columnIndex="3"/>
+                        <Label text="Nome:" styleClass="etichetta" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                        <Label fx:id="etichettaNome" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                        <Label text="Capienza:" styleClass="etichetta" GridPane.rowIndex="1" GridPane.columnIndex="2"/>
+                        <Label fx:id="etichettaCapienza" GridPane.rowIndex="1" GridPane.columnIndex="3"/>
+                        <Label text="Edificio:" styleClass="etichetta" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                        <Label fx:id="etichettaEdificio" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                    </GridPane>
+                    <HBox spacing="10">
+                        <Button fx:id="pulsanteModifica" text="Modifica" onAction="#onModifica"/>
+                        <Button fx:id="pulsanteElimina" text="Elimina" onAction="#onElimina"/>
+                    </HBox>
+                    <!-- stato attuale dell'aula (IU11) -->
+                    <Label fx:id="etichettaStato" styleClass="stato"/>
+                    <!-- giornata dell'aula (IU12) -->
+                    <Label text="Giornata dell'aula" styleClass="sezione"/>
+                    <HBox alignment="CENTER_LEFT" spacing="8">
+                        <Button text="&lt;" onAction="#onGiornoPrecedente"/>
+                        <Label fx:id="etichettaGiorno" styleClass="giorno"/>
+                        <Button text="&gt;" onAction="#onGiornoSuccessivo"/>
+                    </HBox>
+                    <TableView fx:id="tabellaGiornata" VBox.vgrow="ALWAYS">
+                        <columns>
+                            <TableColumn fx:id="colonnaOrario" text="Orario" minWidth="95" maxWidth="100"/>
+                            <TableColumn fx:id="colonnaTipo" text="Tipo" minWidth="70" maxWidth="80"/>
+                            <TableColumn fx:id="colonnaAttivita" text="Attività" prefWidth="140"/>
+                            <TableColumn fx:id="colonnaDocente" text="Docente" prefWidth="110"/>
+                        </columns>
+                        <columnResizePolicy><TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/></columnResizePolicy>
+                    </TableView>
+                </VBox>
+
+                <!-- modulo di inserimento e modifica (UC1, UC2) -->
+                <VBox fx:id="pannelloModulo" spacing="12">
+                    <Label fx:id="titoloModulo" styleClass="sezione"/>
+                    <GridPane hgap="10" vgap="10">
+                        <columnConstraints>
+                            <ColumnConstraints minWidth="80"/>
+                            <ColumnConstraints hgrow="ALWAYS"/>
+                        </columnConstraints>
+                        <Label text="Codice" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+                        <TextField fx:id="campoCodice" GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+                        <Label text="Nome" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+                        <TextField fx:id="campoNome" GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+                        <Label text="Edificio" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+                        <TextField fx:id="campoEdificio" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+                        <Label text="Piano" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+                        <TextField fx:id="campoPiano" promptText="0 piano terra, negativo se interrato"
+                                   GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+                        <Label text="Capienza" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+                        <TextField fx:id="campoCapienza" promptText="numero di posti"
+                                   GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+                    </GridPane>
+                    <HBox spacing="10">
+                        <Button text="Conferma" onAction="#onConferma" styleClass="primario"/>
+                        <Button text="Annulla" onAction="#onAnnulla"/>
+                    </HBox>
+                </VBox>
+            </StackPane>
+        </HBox>
+    </center>
+</BorderPane>

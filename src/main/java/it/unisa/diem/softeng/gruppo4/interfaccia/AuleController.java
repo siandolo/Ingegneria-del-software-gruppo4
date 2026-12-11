@@ -1,10 +1,20 @@
 package it.unisa.diem.softeng.gruppo4.interfaccia;
 
 import it.unisa.diem.softeng.gruppo4.modello.Aula;
+import it.unisa.diem.softeng.gruppo4.modello.DatiNonValidiException;
 import it.unisa.diem.softeng.gruppo4.modello.Prenotazione;
+import it.unisa.diem.softeng.gruppo4.servizi.ArchivioException;
 import it.unisa.diem.softeng.gruppo4.servizi.GestioneAule;
 import it.unisa.diem.softeng.gruppo4.servizi.GestionePrenotazioni;
+import it.unisa.diem.softeng.gruppo4.servizi.OperazioneNonConsentitaException;
 import java.time.LocalDate;
+import java.time.format.TextStyle;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Supplier;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
@@ -12,6 +22,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.layout.VBox;
 
 /**
@@ -33,6 +44,29 @@ public class AuleController {
     private LocalDate giornoMostrato;
     // aula in modifica nel modulo, null quando si sta inserendo una nuova aula
     private Aula aulaInModifica;
+    // elenco mostrato in tabella: tutte le aule oppure il risultato dell'ultima ricerca
+    private Supplier<List<Aula>> elencoMostrato;
+
+    // voci del menu "Cerca per" (UC5)
+    private static final String CRITERIO_NOME = "Nome";
+    private static final String CRITERIO_CODICE = "Codice";
+    private static final String CRITERIO_CAPIENZA = "Capienza minima";
+    // nome del campo di ricerca nei messaggi d'errore
+    private static final String CAMPO_RICERCA = "Cerca";
+    // testi delle tabelle vuote (UC4 2a, UC5 3a)
+    private static final String VUOTA_ARCHIVIO =
+            "Nessuna aula in archivio. Usa Nuova aula per inserirne una.";
+    private static final String VUOTA_RICERCA = "Nessuna aula trovata";
+    private static final String VUOTA_GIORNATA = "Nessuna prenotazione in questo giorno";
+    // stato dell'aula (IU11) e classi del foglio di stile che lo colorano
+    private static final String TESTO_OCCUPATA = "● Occupata adesso";
+    private static final String TESTO_LIBERA = "● Libera adesso";
+    private static final String STILE_OCCUPATA = "occupata";
+    private static final String STILE_LIBERA = "libera";
+    private static final String NESSUNA_SELEZIONE = "Seleziona un'aula nell'elenco";
+    // titoli delle finestre
+    private static final String TITOLO_NON_CONSENTITA = "Cancellazione non consentita";
+    private static final String TITOLO_CONFERMA = "Conferma cancellazione";
 
     // ricerca: criterio "Nome", "Codice" o "Capienza minima" e valore da cercare
     @FXML
@@ -130,7 +164,31 @@ public class AuleController {
      *       dettaglio è vuoto.
      */
     public void initialize() {
-        throw new UnsupportedOperationException("Da implementare");
+        colonnaCodice.setCellValueFactory(new PropertyValueFactory<>("codice"));
+        colonnaNome.setCellValueFactory(new PropertyValueFactory<>("nome"));
+        colonnaEdificio.setCellValueFactory(new PropertyValueFactory<>("edificio"));
+        colonnaPiano.setCellValueFactory(new PropertyValueFactory<>("piano"));
+        colonnaCapienza.setCellValueFactory(new PropertyValueFactory<>("capienza"));
+        // i codici sono unici senza maiuscole e minuscole e si ordinano allo stesso modo
+        colonnaCodice.setComparator(String.CASE_INSENSITIVE_ORDER);
+        colonnaOrario.setCellValueFactory(c -> new ReadOnlyStringWrapper(
+                FormatoCampi.formattaOrario(c.getValue().getFascia())));
+        colonnaTipo.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getTipo().toString()));
+        colonnaAttivita.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getDenominazione()));
+        colonnaDocente.setCellValueFactory(c -> new ReadOnlyStringWrapper(
+                FormatoCampi.formattaDocente(c.getValue().getDatiDocente())));
+
+        criterioRicerca.setItems(FXCollections.observableArrayList(
+                CRITERIO_NOME, CRITERIO_CODICE, CRITERIO_CAPIENZA));
+        criterioRicerca.setValue(CRITERIO_NOME);
+        tabellaGiornata.setPlaceholder(new Label(VUOTA_GIORNATA));
+        tabellaAule.getSelectionModel().selectedItemProperty()
+                .addListener((osservato, vecchia, nuova) -> mostraDettaglio(nuova));
+
+        giornoMostrato = LocalDate.now();
+        onMostraTutti();
+        chiudiModulo();
+        mostraDettaglio(null);
     }
 
     /**
@@ -148,7 +206,23 @@ public class AuleController {
      */
     @FXML
     public void onCerca() {
-        throw new UnsupportedOperationException("Da implementare");
+        try {
+            String valore = FormatoCampi.leggiTesto(campoRicerca.getText(), CAMPO_RICERCA);
+            String criterio = criterioRicerca.getValue();
+            if (CRITERIO_CODICE.equals(criterio)) {
+                elencoMostrato = () -> aule.cercaAulaPerCodice(valore)
+                        .map(Collections::singletonList).orElse(Collections.emptyList());
+            } else if (CRITERIO_CAPIENZA.equals(criterio)) {
+                int capienzaMinima = FormatoCampi.leggiInteroPositivo(valore, CRITERIO_CAPIENZA);
+                elencoMostrato = () -> aule.cercaAulePerCapienza(capienzaMinima);
+            } else {
+                elencoMostrato = () -> aule.cercaAulePerNome(valore);
+            }
+            tabellaAule.setPlaceholder(new Label(VUOTA_RICERCA));
+            aggiornaTabella();
+        } catch (DatiNonValidiException e) {
+            Dialoghi.mostraDatiNonValidi(e);
+        }
     }
 
     /**
@@ -157,7 +231,10 @@ public class AuleController {
      */
     @FXML
     public void onMostraTutti() {
-        throw new UnsupportedOperationException("Da implementare");
+        campoRicerca.clear();
+        elencoMostrato = aule::getAule;
+        tabellaAule.setPlaceholder(new Label(VUOTA_ARCHIVIO));
+        aggiornaTabella();
     }
 
     /**
@@ -166,7 +243,16 @@ public class AuleController {
      */
     @FXML
     public void onNuovo() {
-        throw new UnsupportedOperationException("Da implementare");
+        aulaInModifica = null;
+        titoloModulo.setText("Nuova aula");
+        campoCodice.clear();
+        campoNome.clear();
+        campoEdificio.clear();
+        campoPiano.clear();
+        campoCapienza.clear();
+        campoCodice.setDisable(false);
+        apriModulo();
+        campoCodice.requestFocus();
     }
 
     /**
@@ -175,7 +261,21 @@ public class AuleController {
      */
     @FXML
     public void onModifica() {
-        throw new UnsupportedOperationException("Da implementare");
+        Aula aula = tabellaAule.getSelectionModel().getSelectedItem();
+        if (aula == null) {
+            return;
+        }
+        aulaInModifica = aula;
+        titoloModulo.setText("Modifica aula");
+        campoCodice.setText(aula.getCodice());
+        campoNome.setText(aula.getNome());
+        campoEdificio.setText(aula.getEdificio());
+        campoPiano.setText(String.valueOf(aula.getPiano()));
+        campoCapienza.setText(String.valueOf(aula.getCapienza()));
+        // il codice si vede ma non si cambia (A7)
+        campoCodice.setDisable(true);
+        apriModulo();
+        campoNome.requestFocus();
     }
 
     /**
@@ -192,7 +292,25 @@ public class AuleController {
      */
     @FXML
     public void onConferma() {
-        throw new UnsupportedOperationException("Da implementare");
+        String codice = aulaInModifica == null ? campoCodice.getText() : aulaInModifica.getCodice();
+        try {
+            int piano = FormatoCampi.leggiIntero(campoPiano.getText(), "Piano");
+            int capienza = FormatoCampi.leggiIntero(campoCapienza.getText(), "Capienza");
+            if (aulaInModifica == null) {
+                aule.inserisciAula(codice, campoNome.getText(), campoEdificio.getText(), piano, capienza);
+            } else {
+                aule.modificaAula(aulaInModifica, campoNome.getText(), campoEdificio.getText(),
+                        piano, capienza);
+            }
+            concludiModulo(codice);
+        } catch (DatiNonValidiException e) {
+            // il modulo resta aperto con i dati inseriti (UC1 4a, UC2 4a)
+            Dialoghi.mostraDatiNonValidi(e);
+        } catch (ArchivioException e) {
+            // la modifica è già in memoria: si aggiorna la schermata e si avvisa (FI4.5)
+            concludiModulo(codice);
+            Dialoghi.mostraSalvataggioNonRiuscito(e.getMessage());
+        }
     }
 
     /**
@@ -201,7 +319,8 @@ public class AuleController {
      */
     @FXML
     public void onAnnulla() {
-        throw new UnsupportedOperationException("Da implementare");
+        chiudiModulo();
+        mostraDettaglio(tabellaAule.getSelectionModel().getSelectedItem());
     }
 
     /**
@@ -221,7 +340,32 @@ public class AuleController {
      */
     @FXML
     public void onElimina() {
-        throw new UnsupportedOperationException("Da implementare");
+        Aula aula = tabellaAule.getSelectionModel().getSelectedItem();
+        if (aula == null) {
+            return;
+        }
+        // UC3 passo 2: con prenotazioni future non si chiede nemmeno conferma (A8)
+        List<Prenotazione> future = prenotazioni.getPrenotazioniFutureAula(aula);
+        if (!future.isEmpty()) {
+            Dialoghi.mostraPrenotazioni(TITOLO_NON_CONSENTITA, "L'aula " + aula + " ha "
+                    + (future.size() == 1 ? "1 prenotazione futura" : future.size() + " prenotazioni future")
+                    + ": cancellale prima di eliminare l'aula.", future);
+            return;
+        }
+        boolean conferma = Dialoghi.chiediConferma(TITOLO_CONFERMA, "Vuoi cancellare l'aula " + aula + "?\n"
+                + "Verranno cancellate anche le sue prenotazioni passate o in corso.");
+        if (!conferma) {
+            return;
+        }
+        try {
+            aule.eliminaAula(aula);
+            aggiornaTabella();
+        } catch (OperazioneNonConsentitaException e) {
+            Dialoghi.mostraPrenotazioni(TITOLO_NON_CONSENTITA, e.getMessage(), e.getPrenotazioniFuture());
+        } catch (ArchivioException e) {
+            aggiornaTabella();
+            Dialoghi.mostraSalvataggioNonRiuscito(e.getMessage());
+        }
     }
 
     /**
@@ -229,7 +373,8 @@ public class AuleController {
      */
     @FXML
     public void onGiornoPrecedente() {
-        throw new UnsupportedOperationException("Da implementare");
+        giornoMostrato = giornoMostrato.minusDays(1);
+        aggiornaGiornata();
     }
 
     /**
@@ -237,7 +382,8 @@ public class AuleController {
      */
     @FXML
     public void onGiornoSuccessivo() {
-        throw new UnsupportedOperationException("Da implementare");
+        giornoMostrato = giornoMostrato.plusDays(1);
+        aggiornaGiornata();
     }
 
     /**
@@ -245,31 +391,73 @@ public class AuleController {
      */
     @FXML
     public void onIndietro() {
-        throw new UnsupportedOperationException("Da implementare");
+        navigatore.mostraHome();
     }
 
     // ricarica la tabella: elenco completo o ultima ricerca fatta
     private void aggiornaTabella() {
-        throw new UnsupportedOperationException("Da implementare");
+        tabellaAule.setItems(FXCollections.observableArrayList(elencoMostrato.get()));
+        // mantiene l'ordinamento scelto con un clic sull'intestazione (IU10)
+        tabellaAule.sort();
     }
 
     // riempie il pannello di destra con i dati dell'aula, o lo svuota se aula è null
     private void mostraDettaglio(Aula aula) {
-        throw new UnsupportedOperationException("Da implementare");
+        boolean selezionata = aula != null;
+        pulsanteModifica.setDisable(!selezionata);
+        pulsanteElimina.setDisable(!selezionata);
+        etichettaCodice.setText(selezionata ? aula.getCodice() : "");
+        etichettaNome.setText(selezionata ? aula.getNome() : "");
+        etichettaEdificio.setText(selezionata ? aula.getEdificio() : "");
+        etichettaPiano.setText(selezionata ? String.valueOf(aula.getPiano()) : "");
+        etichettaCapienza.setText(selezionata ? String.valueOf(aula.getCapienza()) : "");
+        etichettaStato.getStyleClass().removeAll(STILE_OCCUPATA, STILE_LIBERA);
+        if (!selezionata) {
+            etichettaStato.setText(NESSUNA_SELEZIONE);
+            etichettaGiorno.setText("");
+            tabellaGiornata.getItems().clear();
+            return;
+        }
+        boolean occupata = prenotazioni.isAulaOccupataOra(aula);
+        etichettaStato.setText(occupata ? TESTO_OCCUPATA : TESTO_LIBERA);
+        etichettaStato.getStyleClass().add(occupata ? STILE_OCCUPATA : STILE_LIBERA);
+        aggiornaGiornata();
     }
 
     // aggiorna l'etichetta del giorno e la tabella delle prenotazioni di quel giorno
     private void aggiornaGiornata() {
-        throw new UnsupportedOperationException("Da implementare");
+        Aula aula = tabellaAule.getSelectionModel().getSelectedItem();
+        if (aula == null) {
+            return;
+        }
+        String nomeGiorno = giornoMostrato.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.ITALIAN);
+        etichettaGiorno.setText(nomeGiorno + " " + FormatoCampi.formattaData(giornoMostrato));
+        tabellaGiornata.setItems(FXCollections.observableArrayList(
+                prenotazioni.getPrenotazioniAulaNelGiorno(aula, giornoMostrato)));
     }
 
     // nasconde il dettaglio e mostra il modulo
     private void apriModulo() {
-        throw new UnsupportedOperationException("Da implementare");
+        pannelloDettaglio.setVisible(false);
+        pannelloDettaglio.setManaged(false);
+        pannelloModulo.setVisible(true);
+        pannelloModulo.setManaged(true);
     }
 
     // nasconde il modulo e torna al dettaglio
     private void chiudiModulo() {
-        throw new UnsupportedOperationException("Da implementare");
+        pannelloModulo.setVisible(false);
+        pannelloModulo.setManaged(false);
+        pannelloDettaglio.setVisible(true);
+        pannelloDettaglio.setManaged(true);
+    }
+
+    // dopo un inserimento o una modifica: chiude il modulo, ricarica la tabella e
+    // seleziona l'aula, se compare nell'elenco mostrato
+    private void concludiModulo(String codice) {
+        chiudiModulo();
+        aggiornaTabella();
+        aule.cercaAulaPerCodice(codice).ifPresent(a -> tabellaAule.getSelectionModel().select(a));
+        mostraDettaglio(tabellaAule.getSelectionModel().getSelectedItem());
     }
 }
