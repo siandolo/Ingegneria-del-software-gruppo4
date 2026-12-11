@@ -1,8 +1,10 @@
 # Documento di Specifica dei Requisiti – Prenotazione Aule
 
-Gruppo 4 · Versione 2
+Gruppo 4 · Versione 3
 
-Modifiche rispetto alla versione 1: aggiunti i requisiti di interfaccia IU11–IU13 (sezione 2.4), aggiunto il flusso alternativo 2b di UC5, compilata la colonna Componenti della matrice di tracciabilità (sezione 5).
+Modifiche rispetto alla versione 2: compilata la colonna Casi di test della matrice di tracciabilità (sezione 5) con i test JUnit che verificano ciascun requisito; i requisiti che riguardano solo le schermate sono verificati con la prova dell'interfaccia.
+
+Modifiche della versione 2 rispetto alla versione 1: aggiunti i requisiti di interfaccia IU11–IU13 (sezione 2.4), aggiunto il flusso alternativo 2b di UC5, compilata la colonna Componenti della matrice di tracciabilità (sezione 5).
 
 ## 1. Descrizione dell'applicazione
 
@@ -585,88 +587,88 @@ Ogni caso d'uso segue lo schema: nome, attori partecipanti, precondizioni, postc
 
 ## 5. Tracciabilità
 
-La matrice collega ogni requisito alla sua fonte, ai casi d'uso che lo realizzano e ai requisiti correlati. La colonna Fonte indica da dove nasce il requisito: **Specifica** se deriva direttamente dalla descrizione delle funzionalità richieste, il codice di un'assunzione (A1–A16) se deriva da una scelta della sezione 1.5, **Analisi** se è stato individuato durante l'analisi per completare la specifica (ad esempio la gestione degli errori o l'interfaccia). La colonna Componenti riporta, per package, le classi del design che realizzano il requisito (il dettaglio dei metodi è nella sezione 9 del documento di design). La colonna Casi di test si compila durante il testing; la matrice va aggiornata alla fine di ogni fase.
+La matrice collega ogni requisito alla sua fonte, ai casi d'uso che lo realizzano e ai requisiti correlati. La colonna Fonte indica da dove nasce il requisito: **Specifica** se deriva direttamente dalla descrizione delle funzionalità richieste, il codice di un'assunzione (A1–A16) se deriva da una scelta della sezione 1.5, **Analisi** se è stato individuato durante l'analisi per completare la specifica (ad esempio la gestione degli errori o l'interfaccia). La colonna Componenti riporta, per package, le classi del design che realizzano il requisito (il dettaglio dei metodi è nella sezione 9 del documento di design). La colonna Casi di test riporta le classi e i metodi di test JUnit (in `src/test/java`) che verificano il requisito; per i requisiti che riguardano l'aspetto e il comportamento delle schermate, escluse dai test automatici (NF10), indica la prova dell'interfaccia. La matrice va aggiornata alla fine di ogni fase.
 
 | Requisito | Fonte | Casi d'uso | Componenti (package / classi) | Casi di test | Requisiti correlati |
 |---|---|---|---|---|---|
-| BF1 | Specifica | UC1–UC10 | servizi: GestioneAule, GestioneDocenti; interfaccia: AuleController, DocentiController |  | FI1.1–FI1.12, FI2.1–FI2.11 |
-| BF2 | Specifica | UC11, UC12, UC13, UC15 | servizi: Segreteria, RegistroPrenotazioni; interfaccia: PrenotazioniController, NuovaPrenotazioneController |  | FI3.1, FI3.2, FI3.4, FI3.5, FI3.7, FI3.8 |
-| BF3 | Specifica | UC12, UC14, UC15 | modello: FasciaOraria; servizi: Segreteria, RegistroPrenotazioni |  | FI3.3, FI3.6, FI3.9 |
-| BF4 | Specifica | UC16 | servizi: Segreteria, RegistroPrenotazioni; interfaccia: PrenotazioniController |  | FI3.10–FI3.12 |
-| BF5 | Specifica | UC17, UC18 | servizi: Segreteria; interfaccia: PrenotazioniController |  | FI3.13, FI3.14 |
-| BF6 | Specifica, A16 | — (automatico) | servizi: Segreteria, Archivio; persistenza: ArchivioCsv; (radice): App |  | FI4.1–FI4.5 |
-| FI1.1 | Specifica | UC1 | modello: Aula; servizi: Segreteria, RegistroAule; interfaccia: AuleController |  | ED1 |
-| FI1.2 | Specifica | UC1 | modello: Aula; servizi: RegistroAule |  | ED1, IU3 |
-| FI1.3 | A12 | UC1, UC2 | modello: Aula, DatiNonValidiException; interfaccia: FormatoCampi |  | IU3 |
-| FI1.4 | Specifica, A7 | UC2 | modello: Aula; servizi: Segreteria; interfaccia: AuleController |  | FI1.3 |
-| FI1.5 | Specifica | UC3 | servizi: Segreteria, RegistroAule; interfaccia: AuleController, Dialoghi |  | IU5 |
-| FI1.6 | A8 | UC3 | modello: Prenotazione; servizi: Segreteria, RegistroPrenotazioni, OperazioneNonConsentitaException; interfaccia: AuleController, Dialoghi |  | FI1.7, IU5 |
-| FI1.7 | A8 | UC3 | servizi: Segreteria, RegistroPrenotazioni |  | FI1.6, ED6 |
-| FI1.8 | Specifica, A15 | UC4 | servizi: Segreteria, RegistroAule; interfaccia: AuleController |  | IU2 |
-| FI1.9 | Specifica, A3 | UC5 | modello: Aula; servizi: Segreteria, RegistroAule; interfaccia: AuleController |  | FI1.10, FI1.11 |
-| FI1.10 | Specifica, A3 | UC5 | modello: Aula; servizi: Segreteria, RegistroAule; interfaccia: AuleController |  | FI1.9 |
-| FI1.11 | Specifica | UC5 | servizi: Segreteria, RegistroAule; interfaccia: FormatoCampi, AuleController |  | FI3.1 |
-| FI1.12 | A7 | UC2 | modello: Prenotazione, Aula |  | FI1.4, ED3 |
-| FI2.1 | Specifica | UC6 | modello: Docente; servizi: Segreteria, RegistroDocenti; interfaccia: DocentiController |  | ED2 |
-| FI2.2 | Specifica | UC6, UC7 | modello: Docente; servizi: RegistroDocenti |  | ED2, IU3 |
-| FI2.3 | A13 | UC6, UC7 | modello: Docente; servizi: Segreteria |  | IU3 |
-| FI2.4 | Specifica, A7 | UC7 | modello: Docente; servizi: Segreteria; interfaccia: DocentiController |  | FI2.2, FI2.3 |
-| FI2.5 | Specifica | UC8 | servizi: Segreteria, RegistroDocenti; interfaccia: DocentiController, Dialoghi |  | IU5 |
-| FI2.6 | A8 | UC8 | modello: Prenotazione; servizi: Segreteria, RegistroPrenotazioni, OperazioneNonConsentitaException; interfaccia: DocentiController, Dialoghi |  | FI2.7, IU5 |
-| FI2.7 | A8 | UC8 | servizi: Segreteria, RegistroPrenotazioni |  | FI2.6, ED6 |
-| FI2.8 | Specifica | UC9 | modello: Docente; servizi: Segreteria, RegistroDocenti; interfaccia: DocentiController |  | IU2 |
-| FI2.9 | Specifica, A3 | UC10 | modello: Docente; servizi: Segreteria, RegistroDocenti; interfaccia: DocentiController |  | FI2.10 |
-| FI2.10 | Specifica, A2, A3 | UC10 | modello: Docente; servizi: Segreteria, RegistroDocenti; interfaccia: DocentiController |  | FI2.9 |
-| FI2.11 | A7 | UC7 | modello: Prenotazione, Docente; servizi: Segreteria |  | FI2.4, ED3 |
-| FI3.1 | Specifica, A4 | UC11 | modello: FasciaOraria; servizi: Segreteria, RegistroAule, RegistroPrenotazioni; interfaccia: PrenotazioniController, FormatoCampi |  | FI1.11, FI3.7, IU9 |
-| FI3.2 | Specifica | UC12, UC13 | modello: Prenotazione; servizi: Segreteria; interfaccia: NuovaPrenotazioneController |  | ED3, IU6, IU7 |
-| FI3.3 | Specifica, A5 | UC12, UC14 | modello: FasciaOraria, Prenotazione; servizi: Segreteria; interfaccia: NuovaPrenotazioneController |  | ED4, FI3.9 |
-| FI3.4 | Analisi | UC12 | modello: FasciaOraria, Prenotazione; interfaccia: FormatoCampi |  | IU3 |
-| FI3.5 | A10 | UC12 | servizi: Segreteria |  | IU3 |
-| FI3.6 | Analisi | UC14 | servizi: Segreteria |  | FI3.3 |
-| FI3.7 | Specifica, A4 | UC15 | modello: Prenotazione, FasciaOraria; servizi: RegistroPrenotazioni, SovrapposizioneException |  | IU4 |
-| FI3.8 | Specifica, A4 | UC15 | modello: Prenotazione; servizi: RegistroPrenotazioni |  | IU4 |
-| FI3.9 | A5 | UC14, UC15 | servizi: RegistroPrenotazioni, Segreteria |  | FI3.7, FI3.8, IU4 |
-| FI3.10 | Specifica | UC16 | modello: FasciaOraria; servizi: Segreteria, RegistroPrenotazioni |  | IU2, IU8 |
-| FI3.11 | Specifica | UC16 | servizi: Segreteria, RegistroPrenotazioni; interfaccia: PrenotazioniController |  | FI3.10 |
-| FI3.12 | Specifica | UC16 | servizi: Segreteria, RegistroPrenotazioni; interfaccia: PrenotazioniController |  | FI3.10 |
-| FI3.13 | Specifica | UC17 | servizi: Segreteria, RegistroPrenotazioni; interfaccia: PrenotazioniController, Dialoghi |  | IU5 |
-| FI3.14 | Specifica, A9 | UC18 | modello: Prenotazione; servizi: Segreteria, RegistroPrenotazioni; interfaccia: PrenotazioniController, Dialoghi |  | ED4, IU5 |
-| FI4.1 | Specifica, A16 | — (automatico) | servizi: Segreteria, Archivio; persistenza: ArchivioCsv |  | NF3, NF11 |
-| FI4.2 | Specifica | — (avvio) | servizi: Segreteria, Archivio; persistenza: ArchivioCsv; (radice): App |  | NF2 |
-| FI4.3 | Analisi | — (avvio) | servizi: DatiArchivio; persistenza: ArchivioCsv |  | FI4.2 |
-| FI4.4 | Analisi | — (avvio) | servizi: ArchivioException, RegistroPrenotazioni, SovrapposizioneException, Segreteria; persistenza: ArchivioCsv; interfaccia: Dialoghi; (radice): App |  | NF4 |
-| FI4.5 | Analisi | — (automatico) | servizi: ArchivioException, Segreteria; persistenza: ArchivioCsv; interfaccia: Dialoghi, NuovaPrenotazioneController; (radice): App |  | FI4.1 |
-| ED1 | Specifica | UC1, UC2, UC4 | modello: Aula; servizi: RegistroAule |  | FI1.1 |
-| ED2 | Specifica | UC6, UC7, UC9 | modello: Docente; servizi: RegistroDocenti |  | FI2.1 |
-| ED3 | Specifica | UC12, UC16 | modello: Prenotazione, FasciaOraria |  | FI1.12, FI2.11, FI3.2 |
-| ED4 | Specifica | UC14, UC18 | modello: Prenotazione |  | FI3.3, FI3.14 |
-| ED5 | Specifica, A11 | UC12 | modello: TipoAttivita |  | FI3.2 |
-| ED6 | A8, A9 | UC16, UC18 | servizi: RegistroPrenotazioni, Segreteria |  | FI1.7, FI2.7, FI3.14 |
-| IU1 | Analisi | UC4, UC9, UC16 | interfaccia: HomeController, Navigatore |  | NF5 |
-| IU2 | Analisi | UC4, UC9, UC16 | interfaccia: AuleController, DocentiController, PrenotazioniController (tabelle) |  | FI1.8, FI2.8, FI3.10 |
-| IU3 | Analisi | UC1, UC2, UC5, UC6, UC7, UC10, UC11, UC12, UC14 | modello: DatiNonValidiException; interfaccia: FormatoCampi, Dialoghi |  | FI1.3, FI2.3, FI3.4 |
-| IU4 | Analisi | UC13, UC14, UC15 | modello: Prenotazione; servizi: SovrapposizioneException; interfaccia: Dialoghi |  | FI3.7–FI3.9 |
-| IU5 | Analisi | UC3, UC8, UC17, UC18 | servizi: Segreteria; interfaccia: Dialoghi |  | FI1.5, FI2.5, FI3.13, FI3.14 |
-| IU6 | Analisi | UC12 | modello: Aula, Docente; servizi: Segreteria; interfaccia: NuovaPrenotazioneController |  | FI3.2 |
-| IU7 | Analisi | UC11, UC12 | interfaccia: FormatoCampi |  | FI3.2 |
-| IU8 | Analisi | UC16 | modello: Prenotazione |  | ED4 |
-| IU9 | Analisi | UC11, UC12 | interfaccia: PrenotazioniController, Navigatore, NuovaPrenotazioneController |  | FI3.1 |
-| IU10 | Analisi | UC4, UC9, UC16 | interfaccia: AuleController, DocentiController, PrenotazioniController (ordinamento delle colonne) |  | IU2 |
-| IU11 | Analisi | UC4, UC5 | modello: FasciaOraria; servizi: Segreteria; interfaccia: AuleController |  | FI3.11 |
-| IU12 | Analisi | UC4, UC5 | servizi: Segreteria; interfaccia: AuleController |  | FI3.10, FI3.11 |
-| IU13 | Analisi | UC9, UC10 | modello: Prenotazione; servizi: Segreteria; interfaccia: DocentiController |  | FI3.10, FI3.12 |
-| NF1 | A14 | UC11, UC13–UC16 | servizi: RegistroPrenotazioni |  | NF2 |
-| NF2 | A14 | — (avvio) | servizi: RegistroPrenotazioni; persistenza: ArchivioCsv |  | FI4.2 |
-| NF3 | Analisi | — (tutto il sistema) | servizi: Segreteria; persistenza: ArchivioCsv |  | FI4.1 |
-| NF4 | Analisi | — (tutto il sistema) | persistenza: ArchivioCsv |  | FI4.4 |
-| NF5 | Analisi | — (tutto il sistema) | interfaccia: Navigatore, HomeController |  | IU1 |
-| NF6 | Analisi | — (tutto il sistema) | modello: DatiNonValidiException, TipoAttivita; interfaccia: Dialoghi |  | — |
-| NF7 | Specifica | — (tutto il sistema) | tutto il sistema (interfaccia in JavaFX, resto del codice in Java) |  | NF12 |
-| NF8 | Specifica | — (tutto il sistema) | struttura Maven del progetto (pom.xml, Maven Wrapper) |  | NF10 |
-| NF9 | Specifica | — (tutto il sistema) | tutte le classi (documentazione Doxygen), Doxyfile |  | — |
-| NF10 | Specifica | — (tutto il sistema) | servizi: Archivio; persistenza: CodificaCsv; interfaccia: FormatoCampi |  | NF8 |
-| NF11 | Specifica | — (tutto il sistema) | servizi: Archivio; persistenza: ArchivioCsv; (radice): App |  | FI4.1 |
-| NF12 | Analisi | — (tutto il sistema) | tutto il sistema; persistenza: ArchivioCsv (percorsi e file in UTF-8) |  | NF7 |
-| NF13 | Specifica | — (tutto il sistema) | repository Git (sorgenti, diagrammi, documenti) |  | — |
-| NF14 | A1 | — (tutto il sistema) | servizi: Segreteria (un solo utente, nessun blocco dell'archivio) |  | NF11 |
+| BF1 | Specifica | UC1–UC10 | servizi: GestioneAule, GestioneDocenti; interfaccia: AuleController, DocentiController | AulaTest, DocenteTest, SegreteriaTest.testInserisciAula | FI1.1–FI1.12, FI2.1–FI2.11 |
+| BF2 | Specifica | UC11, UC12, UC13, UC15 | servizi: Segreteria, RegistroPrenotazioni; interfaccia: PrenotazioniController, NuovaPrenotazioneController | SegreteriaTest.testCercaAuleDisponibili, testInserisciPrenotazione | FI3.1, FI3.2, FI3.4, FI3.5, FI3.7, FI3.8 |
+| BF3 | Specifica | UC12, UC14, UC15 | modello: FasciaOraria; servizi: Segreteria, RegistroPrenotazioni | SegreteriaTest.testPrenotazioneRicorrente | FI3.3, FI3.6, FI3.9 |
+| BF4 | Specifica | UC16 | servizi: Segreteria, RegistroPrenotazioni; interfaccia: PrenotazioniController | SegreteriaTest.testPrenotazioniDiAulaEDocente | FI3.10–FI3.12 |
+| BF5 | Specifica | UC17, UC18 | servizi: Segreteria; interfaccia: PrenotazioniController | SegreteriaTest.testEliminaUnaOccorrenza, testEliminaOccorrenzeFuture | FI3.13, FI3.14 |
+| BF6 | Specifica, A16 | — (automatico) | servizi: Segreteria, Archivio; persistenza: ArchivioCsv; (radice): App | ArchivioCsvTest.testSalvaECarica; IntegrazioneTest.testDatiDopoIlRiavvio | FI4.1–FI4.5 |
+| FI1.1 | Specifica | UC1 | modello: Aula; servizi: Segreteria, RegistroAule; interfaccia: AuleController | AulaTest.testCreazione; SegreteriaTest.testInserisciAula | ED1 |
+| FI1.2 | Specifica | UC1 | modello: Aula; servizi: RegistroAule | RegistroAuleTest.testCodiceDuplicato; SegreteriaTest.testInserisciAulaCodiceGiaPresente | ED1, IU3 |
+| FI1.3 | A12 | UC1, UC2 | modello: Aula, DatiNonValidiException; interfaccia: FormatoCampi | AulaTest.testCampiObbligatori, testCapienza, testPianoNegativo; FormatoCampiTest.testLeggiIntero | IU3 |
+| FI1.4 | Specifica, A7 | UC2 | modello: Aula; servizi: Segreteria; interfaccia: AuleController | AulaTest.testModifica, testModificaNonValida | FI1.3 |
+| FI1.5 | Specifica | UC3 | servizi: Segreteria, RegistroAule; interfaccia: AuleController, Dialoghi | SegreteriaTest.testEliminaAulaConPrenotazioniPassate | IU5 |
+| FI1.6 | A8 | UC3 | modello: Prenotazione; servizi: Segreteria, RegistroPrenotazioni, OperazioneNonConsentitaException; interfaccia: AuleController, Dialoghi | SegreteriaTest.testEliminaAulaConPrenotazioniFuture | FI1.7, IU5 |
+| FI1.7 | A8 | UC3 | servizi: Segreteria, RegistroPrenotazioni | SegreteriaTest.testEliminaAulaConPrenotazioniPassate | FI1.6, ED6 |
+| FI1.8 | Specifica, A15 | UC4 | servizi: Segreteria, RegistroAule; interfaccia: AuleController | RegistroAuleTest.testElencoOrdinatoPerCodice | IU2 |
+| FI1.9 | Specifica, A3 | UC5 | modello: Aula; servizi: Segreteria, RegistroAule; interfaccia: AuleController | AulaTest.testNomeContiene; RegistroAuleTest.testCercaPerNome | FI1.10, FI1.11 |
+| FI1.10 | Specifica, A3 | UC5 | modello: Aula; servizi: Segreteria, RegistroAule; interfaccia: AuleController | AulaTest.testHaCodice; RegistroAuleTest.testCercaPerCodice | FI1.9 |
+| FI1.11 | Specifica | UC5 | servizi: Segreteria, RegistroAule; interfaccia: FormatoCampi, AuleController | RegistroAuleTest.testCercaPerCapienza; FormatoCampiTest.testLeggiInteroPositivo | FI3.1 |
+| FI1.12 | A7 | UC2 | modello: Prenotazione, Aula | SegreteriaTest.testModificaAula | FI1.4, ED3 |
+| FI2.1 | Specifica | UC6 | modello: Docente; servizi: Segreteria, RegistroDocenti; interfaccia: DocentiController | DocenteTest.testCreazione | ED2 |
+| FI2.2 | Specifica | UC6, UC7 | modello: Docente; servizi: RegistroDocenti | RegistroDocentiTest.testEmailDuplicata, testVerificaEmailDisponibile; SegreteriaTest.testInserisciDocenteEmailGiaUsata | ED2, IU3 |
+| FI2.3 | A13 | UC6, UC7 | modello: Docente; servizi: Segreteria | DocenteTest.testEmailValide, testEmailNonValide, testNomeECognomeObbligatori | IU3 |
+| FI2.4 | Specifica, A7 | UC7 | modello: Docente; servizi: Segreteria; interfaccia: DocentiController | DocenteTest.testModifica, testModificaNonValida; SegreteriaTest.testModificaDocenteEmailDiUnAltro | FI2.2, FI2.3 |
+| FI2.5 | Specifica | UC8 | servizi: Segreteria, RegistroDocenti; interfaccia: DocentiController, Dialoghi | SegreteriaTest.testEliminaDocente | IU5 |
+| FI2.6 | A8 | UC8 | modello: Prenotazione; servizi: Segreteria, RegistroPrenotazioni, OperazioneNonConsentitaException; interfaccia: DocentiController, Dialoghi | SegreteriaTest.testEliminaDocente | FI2.7, IU5 |
+| FI2.7 | A8 | UC8 | servizi: Segreteria, RegistroPrenotazioni | SegreteriaTest.testEliminaDocente | FI2.6, ED6 |
+| FI2.8 | Specifica | UC9 | modello: Docente; servizi: Segreteria, RegistroDocenti; interfaccia: DocentiController | DocenteTest.testOrdineAlfabetico; RegistroDocentiTest.testElencoInOrdineAlfabetico | IU2 |
+| FI2.9 | Specifica, A3 | UC10 | modello: Docente; servizi: Segreteria, RegistroDocenti; interfaccia: DocentiController | DocenteTest.testCognomeContiene; RegistroDocentiTest.testCercaPerCognome | FI2.10 |
+| FI2.10 | Specifica, A2, A3 | UC10 | modello: Docente; servizi: Segreteria, RegistroDocenti; interfaccia: DocentiController | DocenteTest.testHaEmail; RegistroDocentiTest.testCercaPerEmail | FI2.9 |
+| FI2.11 | A7 | UC7 | modello: Prenotazione, Docente; servizi: Segreteria | PrenotazioneTest.testDatiDelDocente; SegreteriaTest.testModificaDocenteConservaIDatiPassati; IntegrazioneTest.testModificaDocenteDopoIlRiavvio | FI2.4, ED3 |
+| FI3.1 | Specifica, A4 | UC11 | modello: FasciaOraria; servizi: Segreteria, RegistroAule, RegistroPrenotazioni; interfaccia: PrenotazioniController, FormatoCampi | FasciaOrariaTest.testSovrapposizioni; RegistroPrenotazioniTest.testAulaLibera; SegreteriaTest.testCercaAuleDisponibili | FI1.11, FI3.7, IU9 |
+| FI3.2 | Specifica | UC12, UC13 | modello: Prenotazione; servizi: Segreteria; interfaccia: NuovaPrenotazioneController | PrenotazioneTest.testPrenotazioneSingola; SegreteriaTest.testInserisciPrenotazione | ED3, IU6, IU7 |
+| FI3.3 | Specifica, A5 | UC12, UC14 | modello: FasciaOraria, Prenotazione; servizi: Segreteria; interfaccia: NuovaPrenotazioneController | FasciaOrariaTest.testSpostaDiSettimane; SegreteriaTest.testPrenotazioneRicorrente | ED4, FI3.9 |
+| FI3.4 | Analisi | UC12 | modello: FasciaOraria, Prenotazione; interfaccia: FormatoCampi | FasciaOrariaTest.testDatiMancanti, testFineDopoInizio; PrenotazioneTest.testCampiObbligatori; FormatoCampiTest.testLeggiOra | IU3 |
+| FI3.5 | A10 | UC12 | servizi: Segreteria | SegreteriaTest.testPrenotazioneNelPassato | IU3 |
+| FI3.6 | Analisi | UC14 | servizi: Segreteria | PrenotazioneTest.testDataDiTermineDellaSerie; SegreteriaTest.testPrenotazioneRicorrenteSenzaDataDiTermine | FI3.3 |
+| FI3.7 | Specifica, A4 | UC15 | modello: Prenotazione, FasciaOraria; servizi: RegistroPrenotazioni, SovrapposizioneException | PrenotazioneTest.testConflittoStessaAula; RegistroPrenotazioniTest.testConflittoPerAula, testFasceAdiacenti | IU4 |
+| FI3.8 | Specifica, A4 | UC15 | modello: Prenotazione; servizi: RegistroPrenotazioni | PrenotazioneTest.testConflittoStessoDocente; RegistroPrenotazioniTest.testConflittoPerDocente; SegreteriaTest.testPrenotazioneInConflitto | IU4 |
+| FI3.9 | A5 | UC14, UC15 | servizi: RegistroPrenotazioni, Segreteria | RegistroPrenotazioniTest.testSerieConUnConflitto; SegreteriaTest.testPrenotazioneRicorrenteConUnConflitto | FI3.7, FI3.8, IU4 |
+| FI3.10 | Specifica | UC16 | modello: FasciaOraria; servizi: Segreteria, RegistroPrenotazioni | FasciaOrariaTest.testCompareTo; RegistroPrenotazioniTest.testElenchiOrdinati | IU2, IU8 |
+| FI3.11 | Specifica | UC16 | servizi: Segreteria, RegistroPrenotazioni; interfaccia: PrenotazioniController | SegreteriaTest.testPrenotazioniDiAulaEDocente | FI3.10 |
+| FI3.12 | Specifica | UC16 | servizi: Segreteria, RegistroPrenotazioni; interfaccia: PrenotazioniController | SegreteriaTest.testPrenotazioniDiAulaEDocente | FI3.10 |
+| FI3.13 | Specifica | UC17 | servizi: Segreteria, RegistroPrenotazioni; interfaccia: PrenotazioniController, Dialoghi | RegistroPrenotazioniTest.testRimuoviUnaOccorrenza; SegreteriaTest.testEliminaUnaOccorrenza | IU5 |
+| FI3.14 | Specifica, A9 | UC18 | modello: Prenotazione; servizi: Segreteria, RegistroPrenotazioni; interfaccia: PrenotazioniController, Dialoghi | PrenotazioneTest.testFuturaEConclusa; SegreteriaTest.testEliminaOccorrenzeFuture | ED4, IU5 |
+| FI4.1 | Specifica, A16 | — (automatico) | servizi: Segreteria, Archivio; persistenza: ArchivioCsv | SegreteriaTest.testInserisciAula; ArchivioCsvTest.testSalvaECarica | NF3, NF11 |
+| FI4.2 | Specifica | — (avvio) | servizi: Segreteria, Archivio; persistenza: ArchivioCsv; (radice): App | IntegrazioneTest.testDatiDopoIlRiavvio | NF2 |
+| FI4.3 | Analisi | — (avvio) | servizi: DatiArchivio; persistenza: ArchivioCsv | ArchivioCsvTest.testPrimoAvvio | FI4.2 |
+| FI4.4 | Analisi | — (avvio) | servizi: ArchivioException, RegistroPrenotazioni, SovrapposizioneException, Segreteria; persistenza: ArchivioCsv; interfaccia: Dialoghi; (radice): App | ArchivioCsvTest.testFileMancante, testIntestazioneSbagliata, testValoreNonValido, testAulaInesistente, testCodiceDuplicato; SegreteriaTest.testCaricaConSovrapposizioni; IntegrazioneTest.testArchivioDanneggiato | NF4 |
+| FI4.5 | Analisi | — (automatico) | servizi: ArchivioException, Segreteria; persistenza: ArchivioCsv; interfaccia: Dialoghi, NuovaPrenotazioneController; (radice): App | ArchivioCsvTest.testErroreDiScrittura; SegreteriaTest.testSalvataggioFallito; IntegrazioneTest.testSalvataggioFallitoERipresa | FI4.1 |
+| ED1 | Specifica | UC1, UC2, UC4 | modello: Aula; servizi: RegistroAule | AulaTest; ArchivioCsvTest.testSalvaECarica | FI1.1 |
+| ED2 | Specifica | UC6, UC7, UC9 | modello: Docente; servizi: RegistroDocenti | DocenteTest; ArchivioCsvTest.testSalvaECarica | FI2.1 |
+| ED3 | Specifica | UC12, UC16 | modello: Prenotazione, FasciaOraria | PrenotazioneTest.testPrenotazioneSingola; ArchivioCsvTest.testFormatoDelFile | FI1.12, FI2.11, FI3.2 |
+| ED4 | Specifica | UC14, UC18 | modello: Prenotazione | PrenotazioneTest.testOccorrenzaDiSerie; SegreteriaTest.testPrenotazioneRicorrente | FI3.3, FI3.14 |
+| ED5 | Specifica, A11 | UC12 | modello: TipoAttivita | TipoAttivitaTest | FI3.2 |
+| ED6 | A8, A9 | UC16, UC18 | servizi: RegistroPrenotazioni, Segreteria | SegreteriaTest.testEliminaOccorrenzeFuture | FI1.7, FI2.7, FI3.14 |
+| IU1 | Analisi | UC4, UC9, UC16 | interfaccia: HomeController, Navigatore | prova dell'interfaccia | NF5 |
+| IU2 | Analisi | UC4, UC9, UC16 | interfaccia: AuleController, DocentiController, PrenotazioniController (tabelle) | prova dell'interfaccia | FI1.8, FI2.8, FI3.10 |
+| IU3 | Analisi | UC1, UC2, UC5, UC6, UC7, UC10, UC11, UC12, UC14 | modello: DatiNonValidiException; interfaccia: FormatoCampi, Dialoghi | DatiNonValidiExceptionTest; FormatoCampiTest; prova dell'interfaccia | FI1.3, FI2.3, FI3.4 |
+| IU4 | Analisi | UC13, UC14, UC15 | modello: Prenotazione; servizi: SovrapposizioneException; interfaccia: Dialoghi | EccezioniServiziTest.testSovrapposizioneException; prova dell'interfaccia | FI3.7–FI3.9 |
+| IU5 | Analisi | UC3, UC8, UC17, UC18 | servizi: Segreteria; interfaccia: Dialoghi | prova dell'interfaccia | FI1.5, FI2.5, FI3.13, FI3.14 |
+| IU6 | Analisi | UC12 | modello: Aula, Docente; servizi: Segreteria; interfaccia: NuovaPrenotazioneController | AulaTest.testToString; DocenteTest.testToString; prova dell'interfaccia | FI3.2 |
+| IU7 | Analisi | UC11, UC12 | interfaccia: FormatoCampi | FormatoCampiTest.testLeggiOra, testLeggiData; prova dell'interfaccia | FI3.2 |
+| IU8 | Analisi | UC16 | modello: Prenotazione | PrenotazioneTest.testOccorrenzaDiSerie; prova dell'interfaccia | ED4 |
+| IU9 | Analisi | UC11, UC12 | interfaccia: PrenotazioniController, Navigatore, NuovaPrenotazioneController | prova dell'interfaccia | FI3.1 |
+| IU10 | Analisi | UC4, UC9, UC16 | interfaccia: AuleController, DocentiController, PrenotazioniController (ordinamento delle colonne) | FormatoCampiTest.testLeggiData; prova dell'interfaccia | IU2 |
+| IU11 | Analisi | UC4, UC5 | modello: FasciaOraria; servizi: Segreteria; interfaccia: AuleController | FasciaOrariaTest.testContiene; SegreteriaTest.testDaSvolgereEOccupata | FI3.11 |
+| IU12 | Analisi | UC4, UC5 | servizi: Segreteria; interfaccia: AuleController | SegreteriaTest.testDaSvolgereEOccupata; prova dell'interfaccia | FI3.10, FI3.11 |
+| IU13 | Analisi | UC9, UC10 | modello: Prenotazione; servizi: Segreteria; interfaccia: DocentiController | PrenotazioneTest.testFuturaEConclusa; SegreteriaTest.testDaSvolgereEOccupata | FI3.10, FI3.12 |
+| NF1 | A14 | UC11, UC13–UC16 | servizi: RegistroPrenotazioni | SegreteriaTest.testSerieDiUnAnnoInMenoDiUnSecondo | NF2 |
+| NF2 | A14 | — (avvio) | servizi: RegistroPrenotazioni; persistenza: ArchivioCsv | prova dell'interfaccia (avvio con l'archivio di prova) | FI4.2 |
+| NF3 | Analisi | — (tutto il sistema) | servizi: Segreteria; persistenza: ArchivioCsv | SegreteriaTest.testInserisciAula; IntegrazioneTest.testDatiDopoIlRiavvio | FI4.1 |
+| NF4 | Analisi | — (tutto il sistema) | persistenza: ArchivioCsv | ArchivioCsvTest.testSalvataggioInterrotto, testTemporaneoSenzaMarcatore | FI4.4 |
+| NF5 | Analisi | — (tutto il sistema) | interfaccia: Navigatore, HomeController | prova dell'interfaccia | IU1 |
+| NF6 | Analisi | — (tutto il sistema) | modello: DatiNonValidiException, TipoAttivita; interfaccia: Dialoghi | FormatoCampiTest; prova dell'interfaccia | — |
+| NF7 | Specifica | — (tutto il sistema) | tutto il sistema (interfaccia in JavaFX, resto del codice in Java) | mvnw compile | NF12 |
+| NF8 | Specifica | — (tutto il sistema) | struttura Maven del progetto (pom.xml, Maven Wrapper) | mvnw compile, mvnw test, mvnw compile exec:java | NF10 |
+| NF9 | Specifica | — (tutto il sistema) | tutte le classi (documentazione Doxygen), Doxyfile | doxygen Doxyfile | — |
+| NF10 | Specifica | — (tutto il sistema) | servizi: Archivio; persistenza: CodificaCsv; interfaccia: FormatoCampi | mvnw test | NF8 |
+| NF11 | Specifica | — (tutto il sistema) | servizi: Archivio; persistenza: ArchivioCsv; (radice): App | ArchivioCsvTest; IntegrazioneTest | FI4.1 |
+| NF12 | Analisi | — (tutto il sistema) | tutto il sistema; persistenza: ArchivioCsv (percorsi e file in UTF-8) | ArchivioCsvTest.testSalvaECarica | NF7 |
+| NF13 | Specifica | — (tutto il sistema) | repository Git (sorgenti, diagrammi, documenti) | storia dei commit su GitHub | — |
+| NF14 | A1 | — (tutto il sistema) | servizi: Segreteria (un solo utente, nessun blocco dell'archivio) | — | NF11 |

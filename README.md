@@ -28,6 +28,14 @@ Da eseguire nella cartella principale del progetto (su Linux/macOS usare `./mvnw
 | Cancellare i file generati | `mvnw clean` |
 | Generare la documentazione | `doxygen Doxyfile` (risultato in `docs/doxygen/html/index.html`) |
 
+## Dati
+
+L'archivio è salvato nella cartella `PrenotazioneAule` della home dell'utente (ad esempio `C:\Users\nome\PrenotazioneAule` su Windows), in tre file di testo: `aule.csv`, `docenti.csv` e `prenotazioni.csv`. Il formato è descritto nella sezione 6 del documento di design. Al primo avvio la cartella non esiste e viene creata al primo salvataggio; ogni modifica viene salvata subito, senza un comando di salvataggio.
+
+## Test
+
+I test JUnit sono in `src/test/java`, nello stesso package delle classi che provano: un test per ogni classe del modello, dei servizi e della persistenza e per `FormatoCampi`, più `IntegrazioneTest`, che prova la segreteria insieme all'archivio su file. Le classi dell'interfaccia grafica sono escluse (NF10). La colonna Casi di test della matrice di tracciabilità nel documento dei requisiti indica quali test verificano ciascun requisito.
+
 ## Struttura del repository
 
 ```
