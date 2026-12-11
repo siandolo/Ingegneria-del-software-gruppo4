@@ -1,7 +1,14 @@
 package it.unisa.diem.softeng.gruppo4;
 
+import it.unisa.diem.softeng.gruppo4.interfaccia.Dialoghi;
+import it.unisa.diem.softeng.gruppo4.interfaccia.Navigatore;
+import it.unisa.diem.softeng.gruppo4.persistenza.ArchivioCsv;
+import it.unisa.diem.softeng.gruppo4.servizi.ArchivioException;
 import it.unisa.diem.softeng.gruppo4.servizi.Segreteria;
+import java.nio.file.Paths;
+import java.time.Clock;
 import javafx.application.Application;
+import javafx.application.Platform;
 import javafx.stage.Stage;
 import javafx.stage.WindowEvent;
 
@@ -56,7 +63,29 @@ public class App extends Application {
      */
     @Override
     public void start(Stage stage) {
-        throw new UnsupportedOperationException("Da implementare");
+        ArchivioCsv archivio = new ArchivioCsv(Paths.get(System.getProperty("user.home"), CARTELLA_ARCHIVIO));
+        segreteria = new Segreteria(archivio, Clock.systemDefaultZone());
+        try {
+            segreteria.carica();
+        } catch (ArchivioException e) {
+            // archivio danneggiato: i file non si toccano senza il consenso dell'impiegato (FI4.4)
+            boolean prosegui = Dialoghi.chiediConferma("Archivio non leggibile",
+                    "Non è stato possibile leggere l'archivio:\n" + e.getMessage()
+                    + "\n\nPremi OK per proseguire con un archivio vuoto: i file attuali verranno "
+                    + "sovrascritti alla prima modifica.\nPremi Annulla per chiudere l'applicazione "
+                    + "senza modificare i file.");
+            if (!prosegui) {
+                Platform.exit();
+                return;
+            }
+        }
+        Navigatore navigatore = new Navigatore(stage, segreteria, segreteria, segreteria);
+        stage.setTitle(TITOLO);
+        stage.setWidth(LARGHEZZA);
+        stage.setHeight(ALTEZZA);
+        stage.setOnCloseRequest(this::onRichiestaChiusura);
+        navigatore.mostraHome();
+        stage.show();
     }
 
     /**
@@ -70,6 +99,19 @@ public class App extends Application {
     // alla chiusura: se ci sono modifiche non salvate prova Segreteria.salva();
     // se fallisce chiede se chiudere comunque, altrimenti consuma l'evento
     private void onRichiestaChiusura(WindowEvent evento) {
-        throw new UnsupportedOperationException("Da implementare");
+        if (!segreteria.haModificheNonSalvate()) {
+            return;
+        }
+        try {
+            segreteria.salva();
+        } catch (ArchivioException e) {
+            boolean chiudi = Dialoghi.chiediConferma("Modifiche non salvate",
+                    "Le ultime modifiche non sono state salvate su file:\n" + e.getMessage()
+                    + "\n\nVuoi chiudere comunque? Le modifiche non salvate andranno perse.");
+            if (!chiudi) {
+                // la finestra resta aperta
+                evento.consume();
+            }
+        }
     }
 }

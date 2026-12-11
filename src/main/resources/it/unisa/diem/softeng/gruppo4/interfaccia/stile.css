@@ -1,0 +1,99 @@
+/* aspetto comune a tutte le schermate: sobrio, con il blu dell'università */
+.root {
+    -fx-font-family: "Segoe UI", "Arial", sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #f4f6f9;
+}
+
+/* schermata iniziale */
+.home {
+    -fx-background-color: linear-gradient(to bottom, #ffffff, #e9eef5);
+}
+.titolo-home {
+    -fx-font-size: 40px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #003b70;
+}
+.sottotitolo {
+    -fx-font-size: 16px;
+    -fx-text-fill: #555555;
+}
+.pulsante-home {
+    -fx-pref-width: 230px;
+    -fx-pref-height: 140px;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-background-color: #003b70;
+    -fx-text-fill: white;
+    -fx-background-radius: 14px;
+    -fx-cursor: hand;
+}
+.pulsante-home:hover {
+    -fx-background-color: #0a5299;
+}
+
+/* intestazione delle schede, con il pulsante "indietro" */
+.intestazione {
+    -fx-background-color: #003b70;
+    -fx-padding: 10px 14px 10px 14px;
+    -fx-spacing: 12px;
+}
+.titolo-scheda {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+}
+.indietro {
+    -fx-font-size: 16px;
+    -fx-background-color: transparent;
+    -fx-text-fill: white;
+    -fx-cursor: hand;
+}
+.indietro:hover {
+    -fx-background-color: #0a5299;
+}
+
+/* contenuto delle schede */
+.sezione {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #003b70;
+}
+.etichetta {
+    -fx-text-fill: #666666;
+}
+.valore {
+    -fx-font-weight: bold;
+}
+.riquadro {
+    -fx-background-color: white;
+    -fx-background-radius: 8px;
+    -fx-border-color: #d8dee8;
+    -fx-border-radius: 8px;
+    -fx-padding: 12px;
+}
+.primario {
+    -fx-background-color: #003b70;
+    -fx-text-fill: white;
+}
+.primario:hover {
+    -fx-background-color: #0a5299;
+}
+
+/* stato dell'aula (IU11) */
+.stato {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+.libera {
+    -fx-text-fill: #1b7f3b;
+}
+.occupata {
+    -fx-text-fill: #b00020;
+}
+.giorno {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-min-width: 190px;
+    -fx-alignment: center;
+}

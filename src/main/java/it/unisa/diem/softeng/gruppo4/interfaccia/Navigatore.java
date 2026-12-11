@@ -5,6 +5,11 @@ import it.unisa.diem.softeng.gruppo4.modello.FasciaOraria;
 import it.unisa.diem.softeng.gruppo4.servizi.GestioneAule;
 import it.unisa.diem.softeng.gruppo4.servizi.GestioneDocenti;
 import it.unisa.diem.softeng.gruppo4.servizi.GestionePrenotazioni;
+import java.io.IOException;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.scene.Scene;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 /**
@@ -24,6 +29,11 @@ public class Navigatore {
     private static final String VISTA_DOCENTI = "Docenti.fxml";
     private static final String VISTA_PRENOTAZIONI = "Prenotazioni.fxml";
     private static final String VISTA_NUOVA_PRENOTAZIONE = "NuovaPrenotazione.fxml";
+
+    // foglio di stile comune a tutte le schermate, nella stessa cartella degli FXML
+    private static final String FOGLIO_STILE = "stile.css";
+    // titolo della finestra modale di inserimento
+    private static final String TITOLO_NUOVA_PRENOTAZIONE = "Nuova prenotazione";
 
     // finestra principale, di cui si sostituisce il contenuto
     private final Stage stage;
@@ -53,7 +63,7 @@ public class Navigatore {
      * @post La finestra principale mostra Home.fxml.
      */
     public void mostraHome() {
-        throw new UnsupportedOperationException("Da implementare");
+        mostra(VISTA_HOME);
     }
 
     /**
@@ -61,7 +71,7 @@ public class Navigatore {
      * @post La finestra principale mostra Aule.fxml con l'elenco aggiornato.
      */
     public void mostraAule() {
-        throw new UnsupportedOperationException("Da implementare");
+        mostra(VISTA_AULE);
     }
 
     /**
@@ -69,7 +79,7 @@ public class Navigatore {
      * @post La finestra principale mostra Docenti.fxml con l'elenco aggiornato.
      */
     public void mostraDocenti() {
-        throw new UnsupportedOperationException("Da implementare");
+        mostra(VISTA_DOCENTI);
     }
 
     /**
@@ -77,7 +87,7 @@ public class Navigatore {
      * @post La finestra principale mostra Prenotazioni.fxml con l'elenco aggiornato.
      */
     public void mostraPrenotazioni() {
-        throw new UnsupportedOperationException("Da implementare");
+        mostra(VISTA_PRENOTAZIONI);
     }
 
     /**
@@ -92,12 +102,71 @@ public class Navigatore {
      *         finestra è stata chiusa senza inserire nulla.
      */
     public boolean apriNuovaPrenotazione(Aula aulaProposta, FasciaOraria fasciaProposta) {
-        throw new UnsupportedOperationException("Da implementare");
+        FXMLLoader caricatore = creaCaricatore(VISTA_NUOVA_PRENOTAZIONE);
+        Parent radice = carica(caricatore, VISTA_NUOVA_PRENOTAZIONE);
+        NuovaPrenotazioneController controller = caricatore.getController();
+        controller.precompila(aulaProposta, fasciaProposta);
+
+        // finestra modale: la scheda Prenotazioni resta ferma finché non si chiude
+        Stage finestra = new Stage();
+        finestra.initOwner(stage);
+        finestra.initModality(Modality.WINDOW_MODAL);
+        finestra.setTitle(TITOLO_NUOVA_PRENOTAZIONE);
+        finestra.setScene(creaScena(radice));
+        finestra.showAndWait();
+        return controller.isInserita();
     }
 
     // fabbrica passata a FXMLLoader.setControllerFactory: crea il controller
     // richiesto con le sole interfacce che usa
     private Object creaController(Class<?> tipo) {
-        throw new UnsupportedOperationException("Da implementare");
+        // ogni controller riceve solo le interfacce che usa (segregazione delle interfacce)
+        if (tipo == HomeController.class) {
+            return new HomeController(this);
+        }
+        if (tipo == AuleController.class) {
+            return new AuleController(aule, prenotazioni, this);
+        }
+        if (tipo == DocentiController.class) {
+            return new DocentiController(docenti, prenotazioni, this);
+        }
+        if (tipo == PrenotazioniController.class) {
+            return new PrenotazioniController(prenotazioni, aule, docenti, this);
+        }
+        if (tipo == NuovaPrenotazioneController.class) {
+            return new NuovaPrenotazioneController(prenotazioni, aule, docenti);
+        }
+        throw new IllegalArgumentException("Controller sconosciuto: " + tipo.getName());
+    }
+
+    // sostituisce il contenuto della finestra principale con la schermata indicata
+    private void mostra(String vista) {
+        Parent radice = carica(creaCaricatore(vista), vista);
+        if (stage.getScene() == null) {
+            stage.setScene(creaScena(radice));
+        } else {
+            stage.getScene().setRoot(radice);
+        }
+    }
+
+    private FXMLLoader creaCaricatore(String vista) {
+        FXMLLoader caricatore = new FXMLLoader(getClass().getResource(vista));
+        caricatore.setControllerFactory(this::creaController);
+        return caricatore;
+    }
+
+    // un file FXML mancante o sbagliato è un errore del programma, non dell'impiegato
+    private Parent carica(FXMLLoader caricatore, String vista) {
+        try {
+            return caricatore.load();
+        } catch (IOException e) {
+            throw new IllegalStateException("Impossibile caricare la schermata " + vista, e);
+        }
+    }
+
+    private Scene creaScena(Parent radice) {
+        Scene scena = new Scene(radice);
+        scena.getStylesheets().add(getClass().getResource(FOGLIO_STILE).toExternalForm());
+        return scena;
     }
 }

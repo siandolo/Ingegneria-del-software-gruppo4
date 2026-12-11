@@ -27,7 +27,7 @@ public class HomeController {
      */
     @FXML
     public void onAule() {
-        throw new UnsupportedOperationException("Da implementare");
+        navigatore.mostraAule();
     }
 
     /**
@@ -36,7 +36,7 @@ public class HomeController {
      */
     @FXML
     public void onDocenti() {
-        throw new UnsupportedOperationException("Da implementare");
+        navigatore.mostraDocenti();
     }
 
     /**
@@ -45,6 +45,6 @@ public class HomeController {
      */
     @FXML
     public void onPrenotazioni() {
-        throw new UnsupportedOperationException("Da implementare");
+        navigatore.mostraPrenotazioni();
     }
 }
