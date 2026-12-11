@@ -9,6 +9,8 @@ import it.unisa.diem.softeng.gruppo4.modello.TipoAttivita;
 import it.unisa.diem.softeng.gruppo4.servizi.Archivio;
 import it.unisa.diem.softeng.gruppo4.servizi.ArchivioException;
 import it.unisa.diem.softeng.gruppo4.servizi.DatiArchivio;
+
+import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
@@ -168,7 +170,35 @@ public class ArchivioCsv implements Archivio {
      */
     @Override
     public void salva(DatiArchivio dati) throws ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+        completaSalvataggioInterrotto();
+        try {
+            Files.createDirectories(cartella);
+        } catch (IOException e) {
+            throw erroreScrittura(e);
+        }
+        // 1. i tre temporanei: se qualcosa va storto qui, i definitivi restano quelli di prima
+        Path temporaneoAule = scriviTemporaneo(FILE_AULE, INTESTAZIONE_AULE, righeAule(dati.getAule()));
+        Path temporaneoDocenti = scriviTemporaneo(FILE_DOCENTI, INTESTAZIONE_DOCENTI,
+                righeDocenti(dati.getDocenti()));
+        Path temporaneoPrenotazioni = scriviTemporaneo(FILE_PRENOTAZIONI, INTESTAZIONE_PRENOTAZIONI,
+                righePrenotazioni(dati.getPrenotazioni()));
+        // 2. il marcatore dice che i temporanei sono completi: da qui in poi il salvataggio
+        //    si può sempre portare a termine, anche dopo un'interruzione
+        Path marcatore = cartella.resolve(FILE_MARCATORE);
+        try {
+            Files.write(marcatore, new byte[0]);
+        } catch (IOException e) {
+            throw erroreScrittura(e);
+        }
+        // 3. spostamenti sui definitivi e cancellazione del marcatore
+        sostituisci(temporaneoAule, FILE_AULE);
+        sostituisci(temporaneoDocenti, FILE_DOCENTI);
+        sostituisci(temporaneoPrenotazioni, FILE_PRENOTAZIONI);
+        try {
+            Files.delete(marcatore);
+        } catch (IOException e) {
+            throw erroreScrittura(e);
+        }
     }
 
     // usato all'inizio di carica() e di salva(): con il marcatore completa gli
@@ -285,7 +315,18 @@ public class ArchivioCsv implements Archivio {
     // e ne restituisce il percorso
     private Path scriviTemporaneo(String nomeFile, String intestazione, List<List<String>> righe)
             throws ArchivioException {
-        throw new UnsupportedOperationException("Da implementare");
+        Path temporaneo = temporaneo(nomeFile);
+        try (BufferedWriter scrittore = Files.newBufferedWriter(temporaneo, StandardCharsets.UTF_8)) {
+            scrittore.write(intestazione);
+            scrittore.newLine();
+            for (List<String> riga : righe) {
+                scrittore.write(CodificaCsv.componiRiga(riga));
+                scrittore.newLine();
+            }
+        } catch (IOException e) {
+            throw erroreScrittura(e);
+        }
+        return temporaneo;
     }
 
     // sposta il temporaneo sul definitivo con ATOMIC_MOVE, oppure con REPLACE_EXISTING
@@ -370,6 +411,45 @@ public class ArchivioCsv implements Archivio {
             }
         }
         return virgolette % 2 != 0;
+    }
+
+    private static List<List<String>> righeAule(List<Aula> aule) {
+        List<List<String>> righe = new ArrayList<>();
+        for (Aula a : aule) {
+            righe.add(Arrays.asList(a.getCodice(), a.getNome(), a.getEdificio(),
+                    String.valueOf(a.getPiano()), String.valueOf(a.getCapienza())));
+        }
+        return righe;
+    }
+
+    private static List<List<String>> righeDocenti(List<Docente> docenti) {
+        List<List<String>> righe = new ArrayList<>();
+        for (Docente d : docenti) {
+            righe.add(Arrays.asList(d.getEmail(), d.getNome(), d.getCognome()));
+        }
+        return righe;
+    }
+
+    private static List<List<String>> righePrenotazioni(List<Prenotazione> prenotazioni) {
+        List<List<String>> righe = new ArrayList<>();
+        for (Prenotazione p : prenotazioni) {
+            FasciaOraria fascia = p.getFascia();
+            List<String> riga = new ArrayList<>(Arrays.asList(
+                    p.getAula().getCodice(), p.getDocente().getEmail(), p.getTipo().name(),
+                    p.getDenominazione(), fascia.getData().toString(),
+                    fascia.getInizio().format(FORMATO_ORA), fascia.getFine().format(FORMATO_ORA),
+                    p.isRicorrente() ? p.getIdSerie() : "",
+                    p.isRicorrente() ? p.getFineSerie().toString() : ""));
+            // i dati storici sono una copia diversa dal docente in elenco (A7)
+            Docente dati = p.getDatiDocente();
+            if (dati != p.getDocente()) {
+                riga.addAll(Arrays.asList(dati.getNome(), dati.getCognome(), dati.getEmail()));
+            } else {
+                riga.addAll(Arrays.asList("", "", ""));
+            }
+            righe.add(riga);
+        }
+        return righe;
     }
 
     // errore di scrittura con un messaggio comprensibile per l'impiegato (FI4.5)
