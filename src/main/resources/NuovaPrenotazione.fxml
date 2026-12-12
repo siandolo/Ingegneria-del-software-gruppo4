@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<!-- finestra modale di inserimento di una prenotazione singola o ricorrente (wireframe 5) -->
+<VBox xmlns="http://javafx.com/javafx/8" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="it.unisa.diem.softeng.gruppo4.interfaccia.NuovaPrenotazioneController"
+      spacing="14">
+    <padding><Insets top="18" right="20" bottom="18" left="20"/></padding>
+    <Label text="Nuova prenotazione" styleClass="sezione"/>
+    <GridPane hgap="10" vgap="10">
+        <columnConstraints>
+            <ColumnConstraints minWidth="120"/>
+            <ColumnConstraints hgrow="ALWAYS"/>
+        </columnConstraints>
+        <!-- aula e docente si scelgono da elenchi (IU6) -->
+        <Label text="Aula" GridPane.rowIndex="0" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="sceltaAula" prefWidth="340" promptText="Scegli un'aula"
+                  GridPane.rowIndex="0" GridPane.columnIndex="1"/>
+        <Label text="Docente" GridPane.rowIndex="1" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="sceltaDocente" prefWidth="340" promptText="Scegli un docente"
+                  GridPane.rowIndex="1" GridPane.columnIndex="1"/>
+        <Label text="Tipo di attività" GridPane.rowIndex="2" GridPane.columnIndex="0"/>
+        <ComboBox fx:id="sceltaTipo" prefWidth="180" promptText="Scegli il tipo"
+                  GridPane.rowIndex="2" GridPane.columnIndex="1"/>
+        <Label text="Denominazione" GridPane.rowIndex="3" GridPane.columnIndex="0"/>
+        <TextField fx:id="campoDenominazione" promptText="nome del corso o titolo del seminario"
+                   GridPane.rowIndex="3" GridPane.columnIndex="1"/>
+        <!-- data dal calendario, orari hh:mm (IU7) -->
+        <Label text="Data" GridPane.rowIndex="4" GridPane.columnIndex="0"/>
+        <DatePicker fx:id="campoData" editable="false" prefWidth="160"
+                    GridPane.rowIndex="4" GridPane.columnIndex="1"/>
+        <Label text="Ora inizio" GridPane.rowIndex="5" GridPane.columnIndex="0"/>
+        <TextField fx:id="campoInizio" promptText="hh:mm" maxWidth="80"
+                   GridPane.rowIndex="5" GridPane.columnIndex="1"/>
+        <Label text="Ora fine" GridPane.rowIndex="6" GridPane.columnIndex="0"/>
+        <TextField fx:id="campoFine" promptText="hh:mm" maxWidth="80"
+                   GridPane.rowIndex="6" GridPane.columnIndex="1"/>
+        <CheckBox fx:id="casellaRicorrente" text="Ripeti ogni settimana" onAction="#onRicorrenteCambiata"
+                  GridPane.rowIndex="7" GridPane.columnIndex="1"/>
+        <Label text="Ripeti fino al" GridPane.rowIndex="8" GridPane.columnIndex="0"/>
+        <DatePicker fx:id="campoFineSerie" editable="false" prefWidth="160"
+                    GridPane.rowIndex="8" GridPane.columnIndex="1"/>
+    </GridPane>
+    <HBox spacing="10">
+        <Button text="Conferma" onAction="#onConferma" defaultButton="true" styleClass="primario"/>
+        <Button text="Annulla" onAction="#onAnnulla" cancelButton="true"/>
+    </HBox>
+</VBox>

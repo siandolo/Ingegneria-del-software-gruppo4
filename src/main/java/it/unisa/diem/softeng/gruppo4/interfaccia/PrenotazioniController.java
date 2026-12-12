@@ -1,19 +1,30 @@
 package it.unisa.diem.softeng.gruppo4.interfaccia;
 
 import it.unisa.diem.softeng.gruppo4.modello.Aula;
+import it.unisa.diem.softeng.gruppo4.modello.DatiNonValidiException;
 import it.unisa.diem.softeng.gruppo4.modello.Docente;
 import it.unisa.diem.softeng.gruppo4.modello.FasciaOraria;
 import it.unisa.diem.softeng.gruppo4.modello.Prenotazione;
+import it.unisa.diem.softeng.gruppo4.servizi.ArchivioException;
 import it.unisa.diem.softeng.gruppo4.servizi.GestioneAule;
 import it.unisa.diem.softeng.gruppo4.servizi.GestioneDocenti;
 import it.unisa.diem.softeng.gruppo4.servizi.GestionePrenotazioni;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import javafx.beans.property.ReadOnlyStringWrapper;
+import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.cell.PropertyValueFactory;
 
 /**
  * @brief Controller della scheda Prenotazioni (Prenotazioni.fxml).
@@ -32,6 +43,27 @@ public class PrenotazioniController {
 
     // fascia dell'ultima ricerca, usata per precompilare il modulo di prenotazione
     private FasciaOraria fasciaCercata;
+
+    // nomi dei campi nei messaggi d'errore
+    private static final String CAMPO_INIZIO = "Ora di inizio";
+    private static final String CAMPO_FINE = "Ora di fine";
+    private static final String CAMPO_CAPIENZA = "Capienza minima";
+    // voci "nessun filtro" dei due menu
+    private static final String TUTTE = "Tutte";
+    private static final String TUTTI = "Tutti";
+    // testi delle tabelle vuote (UC16 4a, UC11 4a)
+    private static final String VUOTA_PRENOTAZIONI = "Nessuna prenotazione";
+    private static final String VUOTA_DISPONIBILI = "Nessuna aula disponibile";
+    // simbolo delle occorrenze di una serie (IU8)
+    private static final String SIMBOLO_SERIE = "↻";
+    // finestre della cancellazione (UC17, UC18)
+    private static final String TITOLO_ELIMINA = "Elimina prenotazione";
+    private static final String TITOLO_ELIMINA_FUTURE = "Elimina occorrenze future";
+    private static final String SOLO_QUESTA = "Solo questa occorrenza";
+    private static final String TUTTE_FUTURE = "Tutte le occorrenze future";
+    // posizione delle due opzioni nella finestra di scelta
+    private static final int SCELTA_SOLO_QUESTA = 0;
+    private static final int SCELTA_TUTTE_FUTURE = 1;
 
     // ricerca delle aule disponibili
     @FXML
@@ -112,7 +144,57 @@ public class PrenotazioniController {
      * @post La tabella contiene tutte le prenotazioni ordinate per data e ora (FI3.10).
      */
     public void initialize() {
-        throw new UnsupportedOperationException("Da implementare");
+        colonnaCodiceDisponibile.setCellValueFactory(new PropertyValueFactory<>("codice"));
+        colonnaNomeDisponibile.setCellValueFactory(new PropertyValueFactory<>("nome"));
+        colonnaEdificioDisponibile.setCellValueFactory(new PropertyValueFactory<>("edificio"));
+        colonnaPianoDisponibile.setCellValueFactory(new PropertyValueFactory<>("piano"));
+        colonnaCapienzaDisponibile.setCellValueFactory(new PropertyValueFactory<>("capienza"));
+
+        colonnaData.setCellValueFactory(c -> new ReadOnlyStringWrapper(
+                FormatoCampi.formattaData(c.getValue().getFascia().getData())));
+        colonnaData.setComparator(Comparator.comparing(testo -> FormatoCampi.leggiData(testo, "Data")));
+        colonnaOrario.setCellValueFactory(c -> new ReadOnlyStringWrapper(
+                FormatoCampi.formattaOrario(c.getValue().getFascia())));
+        colonnaAula.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getAula().toString()));
+        colonnaDocente.setCellValueFactory(c -> new ReadOnlyStringWrapper(
+                FormatoCampi.formattaDocente(c.getValue().getDatiDocente())));
+        colonnaTipo.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getTipo().toString()));
+        colonnaAttivita.setCellValueFactory(c -> new ReadOnlyStringWrapper(c.getValue().getDenominazione()));
+        colonnaSerie.setCellValueFactory(c -> new ReadOnlyStringWrapper(
+                c.getValue().isRicorrente() ? SIMBOLO_SERIE : ""));
+
+        // la prima voce dei filtri è null e vale "nessun filtro"
+        List<Aula> voceAule = new ArrayList<>();
+        voceAule.add(null);
+        voceAule.addAll(aule.getAule());
+        filtroAula.setItems(FXCollections.observableArrayList(voceAule));
+        filtroAula.setCellFactory(lista -> new VoceFiltro<>(TUTTE, false));
+        filtroAula.setButtonCell(new VoceFiltro<>(TUTTE, true));
+        List<Docente> voceDocenti = new ArrayList<>();
+        voceDocenti.add(null);
+        voceDocenti.addAll(docenti.getDocenti());
+        filtroDocente.setItems(FXCollections.observableArrayList(voceDocenti));
+        filtroDocente.setCellFactory(lista -> new VoceFiltro<>(TUTTI, false));
+        filtroDocente.setButtonCell(new VoceFiltro<>(TUTTI, true));
+        // i filtri non si combinano: scegliere un'aula riporta il docente su "Tutti" e viceversa
+        filtroAula.valueProperty().addListener((osservato, vecchia, nuova) -> {
+            if (nuova != null) {
+                filtroDocente.setValue(null);
+            }
+        });
+        filtroDocente.valueProperty().addListener((osservato, vecchio, nuovo) -> {
+            if (nuovo != null) {
+                filtroAula.setValue(null);
+            }
+        });
+
+        tabellaPrenotazioni.setPlaceholder(new Label(VUOTA_PRENOTAZIONI));
+        tabellaDisponibili.setPlaceholder(new Label(VUOTA_DISPONIBILI));
+        pulsanteElimina.disableProperty().bind(
+                tabellaPrenotazioni.getSelectionModel().selectedItemProperty().isNull());
+        pulsantePrenotaAula.disableProperty().bind(
+                tabellaDisponibili.getSelectionModel().selectedItemProperty().isNull());
+        aggiornaTabella();
     }
 
     /**
@@ -127,7 +209,19 @@ public class PrenotazioniController {
      */
     @FXML
     public void onCercaDisponibili() {
-        throw new UnsupportedOperationException("Da implementare");
+        try {
+            FasciaOraria fascia = leggiFascia();
+            // capienza minima facoltativa: un campo vuoto vale 0, cioè nessun filtro
+            String testoCapienza = campoCapienzaMinima.getText();
+            int capienzaMinima = testoCapienza == null || testoCapienza.trim().isEmpty()
+                    ? 0 : FormatoCampi.leggiInteroPositivo(testoCapienza, CAMPO_CAPIENZA);
+            tabellaDisponibili.setItems(FXCollections.observableArrayList(
+                    prenotazioni.cercaAuleDisponibili(fascia, capienzaMinima)));
+            tabellaDisponibili.sort();
+            fasciaCercata = fascia;
+        } catch (DatiNonValidiException e) {
+            Dialoghi.mostraDatiNonValidi(e);
+        }
     }
 
     /**
@@ -139,7 +233,15 @@ public class PrenotazioniController {
      */
     @FXML
     public void onPrenotaAulaDisponibile() {
-        throw new UnsupportedOperationException("Da implementare");
+        Aula aula = tabellaDisponibili.getSelectionModel().getSelectedItem();
+        if (aula == null || fasciaCercata == null) {
+            return;
+        }
+        if (navigatore.apriNuovaPrenotazione(aula, fasciaCercata)) {
+            aggiornaTabella();
+            // l'aula appena prenotata non è più disponibile in quella fascia
+            onCercaDisponibili();
+        }
     }
 
     /**
@@ -155,7 +257,7 @@ public class PrenotazioniController {
      */
     @FXML
     public void onFiltro() {
-        throw new UnsupportedOperationException("Da implementare");
+        aggiornaTabella();
     }
 
     /**
@@ -164,7 +266,12 @@ public class PrenotazioniController {
      */
     @FXML
     public void onNuovaPrenotazione() {
-        throw new UnsupportedOperationException("Da implementare");
+        if (navigatore.apriNuovaPrenotazione(null, null)) {
+            aggiornaTabella();
+            if (fasciaCercata != null) {
+                onCercaDisponibili();
+            }
+        }
     }
 
     /**
@@ -186,7 +293,29 @@ public class PrenotazioniController {
      */
     @FXML
     public void onElimina() {
-        throw new UnsupportedOperationException("Da implementare");
+        Prenotazione selezionata = tabellaPrenotazioni.getSelectionModel().getSelectedItem();
+        if (selezionata == null) {
+            return;
+        }
+        try {
+            if (!selezionata.isRicorrente()) {
+                eliminaSoloQuesta(selezionata);
+                return;
+            }
+            // UC17 2a: per una serie si chiede prima cosa cancellare
+            int scelta = Dialoghi.chiediScelta(TITOLO_ELIMINA, selezionata + "\n"
+                    + "La prenotazione fa parte di una serie. Cosa vuoi cancellare?",
+                    Arrays.asList(SOLO_QUESTA, TUTTE_FUTURE));
+            if (scelta == SCELTA_SOLO_QUESTA) {
+                eliminaSoloQuesta(selezionata);
+            } else if (scelta == SCELTA_TUTTE_FUTURE) {
+                eliminaOccorrenzeFuture(selezionata);
+            }
+        } catch (ArchivioException e) {
+            // la cancellazione è già in memoria (FI4.5)
+            aggiornaTabella();
+            Dialoghi.mostraSalvataggioNonRiuscito(e.getMessage());
+        }
     }
 
     /**
@@ -194,16 +323,86 @@ public class PrenotazioniController {
      */
     @FXML
     public void onIndietro() {
-        throw new UnsupportedOperationException("Da implementare");
+        navigatore.mostraHome();
     }
 
     // ricarica l'elenco delle prenotazioni con i filtri attuali
     private void aggiornaTabella() {
-        throw new UnsupportedOperationException("Da implementare");
+        Aula aula = filtroAula.getValue();
+        Docente docente = filtroDocente.getValue();
+        List<Prenotazione> elenco;
+        if (aula != null) {
+            elenco = prenotazioni.getPrenotazioniAula(aula);
+        } else if (docente != null) {
+            elenco = prenotazioni.getPrenotazioniDocente(docente);
+        } else {
+            elenco = prenotazioni.getPrenotazioni();
+        }
+        tabellaPrenotazioni.setItems(FXCollections.observableArrayList(elenco));
+        // mantiene l'ordinamento scelto con un clic sull'intestazione (IU10)
+        tabellaPrenotazioni.sort();
     }
 
     // legge data, ora di inizio e ora di fine dai campi di ricerca
     private FasciaOraria leggiFascia() {
-        throw new UnsupportedOperationException("Da implementare");
+        return new FasciaOraria(campoData.getValue(),
+                FormatoCampi.leggiOra(campoInizio.getText(), CAMPO_INIZIO),
+                FormatoCampi.leggiOra(campoFine.getText(), CAMPO_FINE));
+    }
+
+    // UC17: conferma con i dati della prenotazione, poi cancella solo quella
+    private void eliminaSoloQuesta(Prenotazione prenotazione) throws ArchivioException {
+        String domanda = "Vuoi cancellare questa prenotazione?\n" + prenotazione;
+        if (Dialoghi.chiediConferma(TITOLO_ELIMINA, domanda)) {
+            prenotazioni.eliminaPrenotazione(prenotazione);
+            aggiornaTabella();
+        }
+    }
+
+    // UC18: riepilogo delle occorrenze future, conferma e cancellazione
+    private void eliminaOccorrenzeFuture(Prenotazione occorrenza) throws ArchivioException {
+        List<Prenotazione> future = prenotazioni.getOccorrenzeFuture(occorrenza);
+        if (future.isEmpty()) {
+            Dialoghi.mostraInformazione(TITOLO_ELIMINA_FUTURE, "La serie non ha occorrenze future");
+            return;
+        }
+        String prima = FormatoCampi.formattaData(future.get(0).getFascia().getData());
+        String ultima = FormatoCampi.formattaData(future.get(future.size() - 1).getFascia().getData());
+        String riepilogo = future.size() == 1
+                ? "Sarà cancellata 1 occorrenza futura della serie \"" + occorrenza.getDenominazione()
+                        + "\", quella del " + prima + "."
+                : "Saranno cancellate " + future.size() + " occorrenze future della serie \""
+                        + occorrenza.getDenominazione() + "\", dalla prima del " + prima
+                        + " all'ultima del " + ultima + ".";
+        if (Dialoghi.chiediConferma(TITOLO_ELIMINA_FUTURE, riepilogo
+                + "\nLe occorrenze già iniziate o svolte restano in archivio.")) {
+            prenotazioni.eliminaOccorrenzeFuture(occorrenza);
+            aggiornaTabella();
+        }
+    }
+
+    // voce dei menu dei filtri: la voce null si mostra come "Tutte" o "Tutti"
+    private static final class VoceFiltro<T> extends ListCell<T> {
+
+        private final String testoNessunFiltro;
+        // la cella del pulsante mostra il testo anche quando non c'è una scelta
+        private final boolean perPulsante;
+
+        VoceFiltro(String testoNessunFiltro, boolean perPulsante) {
+            this.testoNessunFiltro = testoNessunFiltro;
+            this.perPulsante = perPulsante;
+        }
+
+        @Override
+        protected void updateItem(T voce, boolean vuota) {
+            super.updateItem(voce, vuota);
+            if (voce != null) {
+                setText(voce.toString());
+            } else if (!vuota || perPulsante) {
+                setText(testoNessunFiltro);
+            } else {
+                setText(null);
+            }
+        }
     }
 }

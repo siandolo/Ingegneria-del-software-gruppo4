@@ -1,17 +1,22 @@
 package it.unisa.diem.softeng.gruppo4.interfaccia;
 
 import it.unisa.diem.softeng.gruppo4.modello.Aula;
+import it.unisa.diem.softeng.gruppo4.modello.DatiNonValidiException;
 import it.unisa.diem.softeng.gruppo4.modello.Docente;
 import it.unisa.diem.softeng.gruppo4.modello.FasciaOraria;
 import it.unisa.diem.softeng.gruppo4.modello.TipoAttivita;
+import it.unisa.diem.softeng.gruppo4.servizi.ArchivioException;
 import it.unisa.diem.softeng.gruppo4.servizi.GestioneAule;
 import it.unisa.diem.softeng.gruppo4.servizi.GestioneDocenti;
 import it.unisa.diem.softeng.gruppo4.servizi.GestionePrenotazioni;
+import it.unisa.diem.softeng.gruppo4.servizi.SovrapposizioneException;
+import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.TextField;
+import javafx.stage.Stage;
 
 /**
  * @brief Controller della finestra modale Nuova prenotazione (NuovaPrenotazione.fxml).
@@ -50,6 +55,13 @@ public class NuovaPrenotazioneController {
     @FXML
     private DatePicker campoFineSerie;
 
+    // nomi dei campi nei messaggi d'errore
+    private static final String CAMPO_INIZIO = "Ora di inizio";
+    private static final String CAMPO_FINE = "Ora di fine";
+    // titoli delle finestre
+    private static final String TITOLO_INSERITA = "Prenotazione inserita";
+    private static final String TITOLO_SOVRAPPOSIZIONI = "Prenotazione non inserita: sovrapposizioni";
+
     /**
      * @brief Crea il controller con i servizi che gli servono.
      * @param[in] prenotazioni Operazioni sulle prenotazioni, per l'inserimento.
@@ -73,7 +85,11 @@ public class NuovaPrenotazioneController {
      * @post Il modulo è vuoto e isInserita() restituisce false.
      */
     public void initialize() {
-        throw new UnsupportedOperationException("Da implementare");
+        sceltaAula.setItems(FXCollections.observableArrayList(aule.getAule()));
+        sceltaDocente.setItems(FXCollections.observableArrayList(docenti.getDocenti()));
+        sceltaTipo.setItems(FXCollections.observableArrayList(TipoAttivita.values()));
+        campoFineSerie.setDisable(true);
+        inserita = false;
     }
 
     /**
@@ -83,7 +99,14 @@ public class NuovaPrenotazioneController {
      * @post I campi corrispondenti ai valori non null sono compilati e restano modificabili.
      */
     public void precompila(Aula aula, FasciaOraria fascia) {
-        throw new UnsupportedOperationException("Da implementare");
+        if (aula != null) {
+            sceltaAula.setValue(aula);
+        }
+        if (fascia != null) {
+            campoData.setValue(fascia.getData());
+            campoInizio.setText(FormatoCampi.formattaOra(fascia.getInizio()));
+            campoFine.setText(FormatoCampi.formattaOra(fascia.getFine()));
+        }
     }
 
     /**
@@ -91,7 +114,7 @@ public class NuovaPrenotazioneController {
      */
     @FXML
     public void onRicorrenteCambiata() {
-        throw new UnsupportedOperationException("Da implementare");
+        campoFineSerie.setDisable(!casellaRicorrente.isSelected());
     }
 
     /**
@@ -113,7 +136,42 @@ public class NuovaPrenotazioneController {
      */
     @FXML
     public void onConferma() {
-        throw new UnsupportedOperationException("Da implementare");
+        boolean ricorrente = casellaRicorrente.isSelected();
+        try {
+            // il costruttore controlla che la fine segua l'inizio (FI3.4)
+            FasciaOraria fascia = new FasciaOraria(campoData.getValue(),
+                    FormatoCampi.leggiOra(campoInizio.getText(), CAMPO_INIZIO),
+                    FormatoCampi.leggiOra(campoFine.getText(), CAMPO_FINE));
+            int quante;
+            if (ricorrente) {
+                // con "Ripeti fino al" vuoto passa null: lo segnala la Segreteria
+                quante = prenotazioni.inserisciPrenotazioneRicorrente(sceltaAula.getValue(),
+                        sceltaDocente.getValue(), sceltaTipo.getValue(), campoDenominazione.getText(),
+                        fascia, campoFineSerie.getValue()).size();
+            } else {
+                prenotazioni.inserisciPrenotazione(sceltaAula.getValue(), sceltaDocente.getValue(),
+                        sceltaTipo.getValue(), campoDenominazione.getText(), fascia);
+                quante = 1;
+            }
+            inserita = true;
+            Dialoghi.mostraInformazione(TITOLO_INSERITA,
+                    quante == 1 ? "Inserita 1 prenotazione" : "Inserite " + quante + " prenotazioni");
+            chiudi();
+        } catch (DatiNonValidiException e) {
+            Dialoghi.mostraDatiNonValidi(e);
+        } catch (SovrapposizioneException e) {
+            // la finestra resta aperta: si può cambiare aula, orario o data e riprovare (IU4)
+            Dialoghi.mostraPrenotazioni(TITOLO_SOVRAPPOSIZIONI, ricorrente
+                    ? "Nessuna occorrenza della serie è stata inserita: le prenotazioni seguenti occupano "
+                            + "la stessa aula o lo stesso docente in una delle date."
+                    : "La prenotazione non è stata inserita: le prenotazioni seguenti occupano la stessa "
+                            + "aula o lo stesso docente nella stessa fascia oraria.", e.getConflitti());
+        } catch (ArchivioException e) {
+            // le prenotazioni sono in memoria: la finestra si chiude per non inserirle due volte (FI4.5)
+            inserita = true;
+            Dialoghi.mostraSalvataggioNonRiuscito(e.getMessage());
+            chiudi();
+        }
     }
 
     /**
@@ -121,7 +179,7 @@ public class NuovaPrenotazioneController {
      */
     @FXML
     public void onAnnulla() {
-        throw new UnsupportedOperationException("Da implementare");
+        chiudi();
     }
 
     /**
@@ -130,11 +188,11 @@ public class NuovaPrenotazioneController {
      *         non è riuscito; false altrimenti.
      */
     public boolean isInserita() {
-        throw new UnsupportedOperationException("Da implementare");
+        return inserita;
     }
 
     // chiude la finestra modale
     private void chiudi() {
-        throw new UnsupportedOperationException("Da implementare");
+        ((Stage) campoDenominazione.getScene().getWindow()).close();
     }
 }
