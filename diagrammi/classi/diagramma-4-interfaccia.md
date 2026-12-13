@@ -14,8 +14,8 @@ Sorgente: [`diagramma-4-interfaccia.puml`](diagramma-4-interfaccia.puml)
 | `AuleController`, `DocentiController` | Controller | Schede con ricerca a criterio (`onCerca`, `onMostraTutti`), tabella, dettaglio e modulo di inserimento/modifica |
 | `PrenotazioniController` | Controller | Ricerca delle aule disponibili, filtri, tabella delle prenotazioni e cancellazione con un solo pulsante "Elimina" (`onElimina()`, UC17 e UC18) |
 | `NuovaPrenotazioneController` | Controller | Finestra modale di inserimento, singolo o ricorrente |
-| `Dialoghi` | Classe di utilità | Tutte le finestre di avviso, errore, informazione, conferma e scelta tra più opzioni |
-| `FormatoCampi` | Classe di utilità | Lettura di testi obbligatori (`leggiTesto`), interi (`leggiIntero`, `leggiInteroPositivo`) e orari dai campi di testo, formattazione di date e ore (regola d'uso in design.md, §3.4) |
+| `Dialoghi` | Classe di utilità | Tutte le finestre di avviso, errore, informazione, conferma e scelta tra più opzioni, compreso l'avviso di salvataggio non riuscito (`mostraSalvataggioNonRiuscito`) usato da tutti i controller |
+| `FormatoCampi` | Classe di utilità | Lettura di testi obbligatori (`leggiTesto`), interi (`leggiIntero`, `leggiInteroPositivo`), orari e date dai campi di testo, formattazione di date, ore, fasce orarie e nomi dei docenti come compaiono nelle tabelle (regola d'uso in design.md, §3.4) |
 | `GestioneAule`, `GestioneDocenti`, `GestionePrenotazioni`, `Segreteria` | Elementi di `servizi` | Interfacce usate dai controller e facciata che le realizza |
 | `ArchivioCsv` | Elemento di `persistenza` | Archivio concreto creato da `App` |
 | Associazione `-segreteria` | Relazione | Campo di `App` con la segreteria creata all'avvio, usata alla chiusura della finestra |

@@ -43,6 +43,7 @@ class Dialoghi <<utility>> {
   +{static} mostraPrenotazioni(titolo : String, messaggio : String,\n    prenotazioni : List<Prenotazione>) : void
   +{static} chiediScelta(titolo : String, messaggio : String,\n    opzioni : List<String>) : int
   +{static} mostraInformazione(titolo : String, messaggio : String) : void
+  +{static} mostraSalvataggioNonRiuscito(dettaglio : String) : void
 }
 
 class Navigatore {
@@ -63,8 +64,11 @@ class FormatoCampi <<utility>> {
   +{static} leggiIntero(testo : String, campo : String) : int
   +{static} leggiInteroPositivo(testo : String, campo : String) : int
   +{static} leggiOra(testo : String, campo : String) : LocalTime
+  +{static} leggiData(testo : String, campo : String) : LocalDate
   +{static} formattaData(data : LocalDate) : String
   +{static} formattaOra(ora : LocalTime) : String
+  +{static} formattaOrario(fascia : FasciaOraria) : String
+  +{static} formattaDocente(docente : Docente) : String
 }
 
 class HomeController {

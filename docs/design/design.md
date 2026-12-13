@@ -1,6 +1,8 @@
 # Documento di Design – Prenotazione Aule
 
-Gruppo 4
+Gruppo 4 · Versione 2
+
+Modifiche rispetto alla versione 1, emerse durante l'implementazione: aggiunti il metodo `mostraSalvataggioNonRiuscito` a `Dialoghi` e i metodi `leggiData`, `formattaOrario` e `formattaDocente` a `FormatoCampi` (sezione 3.4, diagramma 4); i controlli sui testi comuni alle entità sono raccolti in una classe di supporto del package `modello` (sezione 7.3); le date si scelgono solo dal calendario (sezione 5, IU7); il foglio di stile delle schermate è indicato nella sezione 8.1; corretta la descrizione della coesione di `ArchivioCsv` (sezione 7.1).
 
 ## 1. Introduzione
 
@@ -202,8 +204,8 @@ Il dettaglio è nel diagramma di sequenza 6 (sezione 4.6).
 | `DocentiController` | controller | Scheda Docenti: ricerca con il menu "Cerca per" (UC10), tabella, dettaglio con prenotazioni da svolgere (IU13), modulo di inserimento e modifica, cancellazione preceduta dalla verifica delle prenotazioni future (UC8) |
 | `PrenotazioniController` | controller | Scheda Prenotazioni: ricerca delle aule disponibili, tabella filtrata per aula o docente, avvio dell'inserimento, cancellazione con un solo pulsante "Elimina" (`onElimina`): prenotazione singola, sola occorrenza selezionata o tutte le occorrenze future della serie (UC17, UC18) |
 | `NuovaPrenotazioneController` | controller | Finestra modale di inserimento: raccolta dei dati, scelta tra prenotazione singola e ricorrente, visualizzazione dei conflitti |
-| `Dialoghi` | classe di utilità | Tutte le finestre di avviso e di conferma: errore generico, dato non valido con campo e vincolo (IU3), conferma (IU5), elenco di prenotazioni per conflitti o cancellazioni rifiutate (IU4, A8), scelta tra più opzioni (`chiediScelta`, UC17), informazione su esiti positivi e avvisi che non sono errori (`mostraInformazione`) |
-| `FormatoCampi` | classe di utilità | Conversione tra il testo dei campi e i valori: lettura di testi obbligatori (`leggiTesto`, valore delle ricerche), di interi (`leggiIntero`, piano e capienza del modulo), di interi maggiori di zero (`leggiInteroPositivo`, solo capienza minima delle ricerche) e di orari hh:mm con `DatiNonValidiException` sul campo (IU3, IU7), formattazione di date (gg/mm/aaaa) e orari |
+| `Dialoghi` | classe di utilità | Tutte le finestre di avviso e di conferma: errore generico, dato non valido con campo e vincolo (IU3), conferma (IU5), elenco di prenotazioni per conflitti o cancellazioni rifiutate (IU4, A8), scelta tra più opzioni (`chiediScelta`, UC17), informazione su esiti positivi e avvisi che non sono errori (`mostraInformazione`), salvataggio non riuscito (`mostraSalvataggioNonRiuscito`, FI4.5) |
+| `FormatoCampi` | classe di utilità | Conversione tra il testo dei campi e i valori: lettura di testi obbligatori (`leggiTesto`, valore delle ricerche), di interi (`leggiIntero`, piano e capienza del modulo), di interi maggiori di zero (`leggiInteroPositivo`, solo capienza minima delle ricerche), di orari hh:mm e di date gg/mm/aaaa con `DatiNonValidiException` sul campo (IU3, IU7); formattazione di date, orari, fasce (`formattaOrario`, "08:30–10:30") e nomi dei docenti (`formattaDocente`, "Rossi Mario") come compaiono nelle tabelle |
 
 **Commento delle scelte.**
 
@@ -213,13 +215,13 @@ Il dettaglio è nel diagramma di sequenza 6 (sezione 4.6).
 
 *Ricerca con il criterio.* Le schede Aule e Docenti hanno il menu "Cerca per", il campo del valore e i pulsanti "Cerca" e "Mostra tutte"/"Mostra tutti", come in UC5 e UC10. `onCerca()` sceglie il metodo di servizio in base al criterio (`cercaAulePerNome`, `cercaAulaPerCodice`, `cercaAulePerCapienza`; `cercaDocentiPerCognome`, `cercaDocentePerEmail`); il valore è letto con `FormatoCampi.leggiTesto`, che segnala un campo vuoto (UC5 2b, UC10 2a, IU3), e una capienza minima non valida è segnalata da `FormatoCampi.leggiInteroPositivo` (UC5 2a); gli errori sono mostrati con `Dialoghi.mostraDatiNonValidi`. Se non ci sono risultati la tabella mostra "Nessuna aula trovata" o "Nessun docente trovato" (UC5 3a, UC10 3a); `onMostraTutti()` torna all'elenco completo (UC5 3b, UC10 3b). I testi delle tabelle vuote sono impostati in `initialize()`.
 
-*Salvataggio fallito.* Su `ArchivioException` i controller mostrano con `Dialoghi.mostraErrore` che la modifica è attiva ma non ancora salvata e che si riproverà al prossimo salvataggio o alla chiusura. `NuovaPrenotazioneController` in questo caso imposta comunque `inserita` a `true` e chiude la finestra: le prenotazioni sono già in memoria e non devono poter essere inserite una seconda volta.
+*Salvataggio fallito.* Su `ArchivioException` i controller mostrano con `Dialoghi.mostraSalvataggioNonRiuscito` che la modifica è attiva ma non ancora salvata e che si riproverà al prossimo salvataggio o alla chiusura; il testo dell'avviso è scritto una sola volta, in `Dialoghi`, invece che in ogni controller. `NuovaPrenotazioneController` in questo caso imposta comunque `inserita` a `true` e chiude la finestra: le prenotazioni sono già in memoria e non devono poter essere inserite una seconda volta.
 
 *Una finestra, contenuto sostituito.* Le tre sezioni si alternano nella stessa finestra: il `Navigatore` sostituisce la radice della scena. Ogni scheda ha un pulsante "indietro" verso la schermata iniziale. La finestra di inserimento è invece modale, perché è un'operazione breve che termina con un esito (`apriNuovaPrenotazione` restituisce `true` se ha inserito almeno una prenotazione) e può essere aperta già compilata (IU9).
 
 *Aggiornamento delle tabelle.* Dopo ogni operazione il controller rilegge l'elenco dal servizio e lo rimette nella tabella. Con un solo utente (NF14) e una sola schermata visibile alla volta, nessun'altra vista può diventare obsoleta: un meccanismo di notifica non porterebbe benefici (sezione 7.4).
 
-*`FormatoCampi` senza JavaFX.* La classe lavora su `String`, `int`, `LocalDate` e `LocalTime` e non importa nulla di JavaFX: i messaggi di errore dei campi di testo, numerici e orari sono testabili con JUnit anche se la classe appartiene al package dell'interfaccia. `leggiTesto` toglie gli spazi iniziali e finali e rifiuta un valore vuoto ("Il valore da cercare non può essere vuoto"). `leggiInteroPositivo` serve solo alla capienza minima delle ricerche e produce il messaggio di UC5 2a e UC11 3a ("La capienza minima deve essere un numero intero maggiore di zero"); nella ricerca delle aule disponibili un campo capienza minima vuoto non viene letto e vale 0, cioè nessun filtro. La capienza del modulo si legge con `leggiIntero`: la regola "maggiore di zero" la verifica solo `Aula` (DRY).
+*`FormatoCampi` senza JavaFX.* La classe lavora su `String`, `int`, `LocalDate` e `LocalTime` e non importa nulla di JavaFX: i messaggi di errore dei campi di testo, numerici e orari sono testabili con JUnit anche se la classe appartiene al package dell'interfaccia. `leggiTesto` toglie gli spazi iniziali e finali e rifiuta un valore vuoto ("Il valore da cercare non può essere vuoto"). `leggiInteroPositivo` serve solo alla capienza minima delle ricerche e produce il messaggio di UC5 2a e UC11 3a ("La capienza minima deve essere un numero intero maggiore di zero"); nella ricerca delle aule disponibili un campo capienza minima vuoto non viene letto e vale 0, cioè nessun filtro. La capienza del modulo si legge con `leggiIntero`: la regola "maggiore di zero" la verifica solo `Aula` (DRY). `leggiData` è l'inverso di `formattaData`: le colonne "Data" delle tabelle mostrano il testo gg/mm/aaaa e la usano come criterio di ordinamento, così il riordino per colonna (IU10) segue la data e non l'ordine alfabetico del testo.
 
 *Scelte e informazioni.* Per la cancellazione di una prenotazione ricorrente `Dialoghi.chiediScelta` mostra le opzioni "Solo questa occorrenza" e "Tutte le occorrenze future" e restituisce l'indice di quella scelta, oppure -1 se l'impiegato annulla. `Dialoghi.mostraInformazione` mostra gli esiti positivi ("Inserite 14 prenotazioni") e gli avvisi che non sono errori ("La serie non ha occorrenze future"), distinti graficamente dagli errori di `mostraErrore`.
 
@@ -428,7 +430,7 @@ L'interfaccia parte dalle bozze a mano delle schermate iniziale, Aule e Docenti;
 | IU4 | Finestra dei conflitti con data, orario, aula, docente (5.5) |
 | IU5 | `Dialoghi.chiediConferma` prima di ogni cancellazione, con l'oggetto da cancellare oppure il riepilogo delle occorrenze future (5.2–5.4; motivazione in 3.2); per aule e docenti la conferma compare solo dopo la verifica delle prenotazioni future |
 | IU6 | `ComboBox` di aula e docente nella finestra di inserimento (5.5) |
-| IU7 | `DatePicker` per le date, campi hh:mm letti da `FormatoCampi.leggiOra` (5.4, 5.5) |
+| IU7 | `DatePicker` per le date, non modificabile da tastiera: la data si sceglie solo dal calendario, così non può essere scritta in un formato sbagliato; campi hh:mm letti da `FormatoCampi.leggiOra` (5.4, 5.5) |
 | IU8 | Colonna "Serie" con il simbolo ↻ (5.3, 5.4) |
 | IU9 | Pulsante "Prenota quest'aula" nei risultati della ricerca (5.4) |
 | IU10 | Riordino per colonna delle `TableView` (5.2–5.4) |
@@ -699,6 +701,7 @@ L'astrazione `Archivio` interrompe la catena di dipendenze controller → logica
 - Le cancellazioni di aule e docenti condividono la stessa logica nella `Segreteria`: il metodo privato `soloFuture` seleziona le prenotazioni future e serve sia alle letture che precedono la conferma (`getPrenotazioniFutureAula`, `getPrenotazioniFutureDocente`, `getOccorrenzeFuture`) sia ai ricontrolli di `eliminaAula`, `eliminaDocente` ed `eliminaOccorrenzeFuture` (3.2).
 - La regola "capienza maggiore di zero" è solo in `Aula` (3.4).
 - Il controllo dei conflitti usa sempre `Prenotazione.confliggeCon`, sia negli inserimenti sia nel caricamento (`RegistroPrenotazioni.ripristina`).
+- I controlli sui testi comuni alle entità (campo obbligatorio senza spazi iniziali e finali, confronto e ricerca senza distinguere maiuscole e minuscole) sono in `Testi`, una classe di supporto del package `modello` visibile solo al package: `Aula`, `Docente` e `Prenotazione` la usano invece di ripetere gli stessi controlli. In `Aula` e `Docente` il costruttore e `modifica` passano dallo stesso metodo privato di verifica.
 - Le finestre di avviso sono tutte in `Dialoghi`, le conversioni dei campi tutte in `FormatoCampi`, il quoting CSV tutto in `CodificaCsv`, l'ordine dei docenti tutto in `Docente.ORDINE_ALFABETICO`.
 - Le schede Aule e Docenti hanno controller distinti ma la stessa struttura e gli stessi nomi di gestori (`onCerca`, `onNuovo`, `onModifica`, `onConferma`, `onAnnulla`, `onElimina`, `onIndietro`); non abbiamo estratto una superclasse comune perché le parti condivise sono pochi gestori di una riga, mentre campi, tabelle e servizi sono diversi.
 
@@ -771,9 +774,9 @@ Per ogni classe dei diagrammi esiste uno scheletro Java nel package corrisponden
 | `interfaccia` | `Navigatore`, `HomeController`, `AuleController`, `DocentiController`, `PrenotazioniController`, `NuovaPrenotazioneController`, `Dialoghi`, `FormatoCampi` |
 | radice | `App` (sostituisce la versione iniziale; il file `MainView.fxml` viene eliminato e al suo posto ci sarà `Home.fxml`) |
 
-I file FXML delle schermate (`Home.fxml`, `Aule.fxml`, `Docenti.fxml`, `Prenotazioni.fxml`, `NuovaPrenotazione.fxml`) andranno in `src/main/resources/it/unisa/diem/softeng/gruppo4/interfaccia/`, nello stesso package del `Navigatore` che li carica.
+I file FXML delle schermate (`Home.fxml`, `Aule.fxml`, `Docenti.fxml`, `Prenotazioni.fxml`, `NuovaPrenotazione.fxml`) stanno in `src/main/resources/it/unisa/diem/softeng/gruppo4/interfaccia/`, nello stesso package del `Navigatore` che li carica, insieme al foglio di stile `stile.css` che il `Navigatore` applica a ogni scena: colori, caratteri e stati (aula libera o occupata) sono definiti in un solo punto.
 
-Gli scheletri contengono i campi, i costruttori e tutti i metodi pubblici con le firme dei diagrammi delle classi, i principali metodi privati (per esempio `ArchivioCsv.completaSalvataggioInterrotto()` e i metodi di lettura e scrittura di `ArchivioCsv`, `App.onRichiestaChiusura`) e la documentazione Doxygen completa. I corpi dei metodi lanciano `UnsupportedOperationException("Da implementare")` e verranno scritti nella fase di implementazione, insieme ai test JUnit (NF10). Gli scheletri sono scritti per Java 8 e JavaFX 8 (NF7).
+Gli scheletri contengono i campi, i costruttori e tutti i metodi pubblici con le firme dei diagrammi delle classi, i principali metodi privati (per esempio `ArchivioCsv.completaSalvataggioInterrotto()` e i metodi di lettura e scrittura di `ArchivioCsv`, `App.onRichiestaChiusura`) e la documentazione Doxygen completa. Negli scheletri i corpi dei metodi lanciavano `UnsupportedOperationException("Da implementare")`; nella fase di implementazione sono stati scritti, insieme ai test JUnit in `src/test/java` (NF10). Gli scheletri sono scritti per Java 8 e JavaFX 8 (NF7).
 
 ### 8.2 Contratti
 
@@ -909,7 +912,7 @@ La tabella completa la colonna "Componenti" della matrice di tracciabilità del 
 | FI4.2 | `S.carica`, `Archivio.carica`, `ArchivioCsv.carica`, `ripristina` dei tre registri, `App.start` | Sq6 |
 | FI4.3 | `ArchivioCsv.carica` (nessun file: `DatiArchivio.vuoto()`; i file sono creati da `ArchivioCsv.salva`) | Sq6 |
 | FI4.4 | `ArchivioCsv.carica` (`ArchivioException` con file e riga, casi di 6.5), `RP.ripristina` (`SovrapposizioneException`) convertita da `S.carica`, `App.start` con `Dialoghi.chiediConferma` | Sq6 |
-| FI4.5 | `ArchivioCsv.salva` (`ArchivioException`), `Segreteria.haModificheNonSalvate`, controller con `Dialoghi.mostraErrore`, `NuovaPrenotazioneController.onConferma`, `App` alla chiusura | Sq1, Sq7 |
+| FI4.5 | `ArchivioCsv.salva` (`ArchivioException`), `Segreteria.haModificheNonSalvate`, controller con `Dialoghi.mostraSalvataggioNonRiuscito`, `NuovaPrenotazioneController.onConferma`, `App` alla chiusura | Sq1, Sq7 |
 | ED1 | `Aula` (campi `codice`, `nome`, `edificio`, `piano`, `capienza`), `RA`; `aule.csv` | — |
 | ED2 | `Docente` (campi `email`, `nome`, `cognome`), `RD`; `docenti.csv` | — |
 | ED3 | `Prenotazione` (`aula`, `docente`, `tipo`, `denominazione`, `fascia`), `FasciaOraria`; `prenotazioni.csv` | — |
@@ -922,7 +925,7 @@ La tabella completa la colonna "Componenti" della matrice di tracciabilità del 
 | IU4 | `SovrapposizioneException.getConflitti`, `Prenotazione.toString`; `Dialoghi.mostraPrenotazioni` | Sq1, W5 |
 | IU5 | `Dialoghi.chiediConferma`, `Dialoghi.chiediScelta`; `S.getOccorrenzeFuture`, `S.getPrenotazioniFutureAula`, `S.getPrenotazioniFutureDocente` | Sq4, Sq5, W3, W4 |
 | IU6 | `ComboBox` di `NuovaPrenotazioneController`, `S.getAule`, `S.getDocenti`, `Aula.toString`, `Docente.toString` | W5 |
-| IU7 | `DatePicker`; `FormatoCampi.leggiOra`, `FormatoCampi.formattaData`, `FormatoCampi.formattaOra` | W4, W5 |
+| IU7 | `DatePicker`; `FormatoCampi.leggiOra`, `FormatoCampi.leggiData`, `FormatoCampi.formattaData`, `FormatoCampi.formattaOra` | W4, W5 |
 | IU8 | `Prenotazione.isRicorrente` (colonna "Serie" della scheda Prenotazioni e delle prenotazioni da svolgere del docente) | W3, W4 |
 | IU9 | `PrenotazioniController.onPrenotaAulaDisponibile`, `Navigatore.apriNuovaPrenotazione`, `NuovaPrenotazioneController.precompila` | W4, W5 |
 | IU10 | Ordinamento per colonna delle `TableView` | W2, W3, W4 |
